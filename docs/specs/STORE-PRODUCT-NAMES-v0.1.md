@@ -81,4 +81,4 @@ PolyON처럼 다른 제품의 호스트가 **기존 `opensphere` part를 자기 
 | R-P6 | 같은 패키지에 `polyon` part가 생기면 native를 우선하고 어댑터를 쓰지 않는다 |
 | R-P7 | 어댑터 인정은 `polyon` 스키마 `registered` 뒤 90일까지다. 그 뒤에도 쓰려면 다시 결정한다 |
 
-stateful-engine/1을 OpenSphere 밖에서 돌릴 때의 호스트 요구는 중립 명세 저장소의 stateful-engine/1 호스트 요구(G5)를 따른다.
+stateful-engine/1을 OpenSphere 밖에서 돌릴 때의 호스트 요구는 중립 명세 저장소(`opensphere-platform/Neutral-Store-Spec`, `docs/STATEFUL-ENGINE-HOST-v1.md`, 벡터 `vectors/stateful-engine/`)의 stateful-engine/1 호스트 요구(G5)를 따른다. 등록 표의 기계 판독본은 같은 저장소의 `registry/products.json`이다.

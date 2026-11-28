@@ -122,7 +122,7 @@ GitHub Packages(컨테이너)는 fine-grained PAT를 지원하지 않는다(GitH
 
 - 엔진 이미지 digest는 이미 서명된 `opensphere` part(`runtime.images[].digest`)에 있다.
 - Claim Job 이미지 슬롯(`claim-helper`)은 지금 서명된 실행 part(`os-execution`)에 **이름만** 있고 digest는 호스트의 실행 프로필(`jobImages`)이 고정한다. 외부 호스트도 같은 구조를 쓴다: 실행 part의 슬롯 이름 → 호스트가 승인한 프로필의 digest. 프로필의 digest는 그 릴리스의 서명된 SBOM · provenance subject에 있는 것과 같아야 한다(다르면 실행 거절).
-- 다음 판부터 실행 part에 슬롯별 기대 digest를 함께 서명하는 필드(`jobImageDigests`)를 추가형으로 넣는 것을 stateful-engine/1 호스트 요구 명세(G5, 중립 명세 저장소)의 후속으로 둔다.
+- 다음 판부터 실행 part에 슬롯별 기대 digest를 함께 서명하는 필드(`jobImageDigests`)를 추가형으로 넣는 것을 stateful-engine/1 호스트 요구 명세(G5, `opensphere-platform/Neutral-Store-Spec` `docs/STATEFUL-ENGINE-HOST-v1.md`)의 후속으로 둔다.
 
 ## 6. 소유자 조치(이 문서가 실행하지 않은 것)
 

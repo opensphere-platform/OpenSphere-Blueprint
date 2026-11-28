@@ -40,8 +40,8 @@
 
 | ID | 요구 | 설계 | 심사 | 호스트 | 패키지 | 운영 | 상태 |
 |---|---|---|---|---|---|---|---|
-| V-01 | **패키지 이벤트 선언 · 호스트 발행 · 알림**(C-9) | 계약 §10, D-100 | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19): `events` part 스키마 · 세 판정기 | ✕ `events.rs`는 `core.operation.*`만, 생명주기 outbox · 감시자 없음 | ✕ Vk에만 `events.json`이 있으나 **번들에 안 들어가고 형식도 계약과 다름**(`observation` · `durationSeconds` ↔ `when` · `title` · `body` · `dedupeSeconds`). 나머지 없음 | ✕ | ✕ |
-| V-02 | **로그 수집 · 귀속 · 마스킹 · 열람**(C-10), `logFormat` | 계약 §11, D-100 | ✕ | ✕ 노드 수집기(filelog) · `instance.logs` · `os logs` · `osr.logs.read` 없음 | ✕ | ✕ 패키지 Pod 로그는 OpenObserve에 들어가지 않는다 | ✕ |
+| V-01 | **패키지 이벤트 선언 · 호스트 발행 · 알림**(C-9) | 계약 §10, D-100 | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19): `events` part 스키마 · 세 판정기 | ✕ `events.rs`는 `core.operation.*`만, 생명주기 outbox · 감시자 없음 | ✕ Vk에만 `events.json`이 있으나 **번들에 안 들어가고 형식도 계약과 다름**(`observation` · `durationSeconds` ↔ `when` · `title` · `body` · `dedupeSeconds`). 나머지 없음 | ✕ | ✕ **구현 단위(2026-11-29, Codex 보고서 채택):** C9a 규칙 조회(PR 321) · C9b-1 outbox(PR 322, 재시작 시험 포함) · C9b-2 Swallow 전송 · 화면 · C9c-1 감시자 · C9c-2 중복 억제(#324부터 진행). |
+| V-02 | **로그 수집 · 귀속 · 마스킹 · 열람**(C-10), `logFormat` | 계약 §11, D-100 | ✕ | ✕ 노드 수집기(filelog) · `instance.logs` · `os logs` · `osr.logs.read` 없음 | ✕ | ✕ 패키지 Pod 로그는 OpenObserve에 들어가지 않는다 | ✕ **구현 단위:** C10b 조회 권한 · 한도(PR 323, 시험 저장소) · C10a-1 노드 수집 · C10a-2 마스킹 · 저장(HISS H3에 묶임). |
 | V-03 | **알 수 없는 part는 세 판정기가 함께 판정** | 계약 §1 | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19): 계약의 part 이름만 받음 | — | — | — | ✕ |
 | V-04 | 운영 발행은 `productionExecutionRenderers`에 든 렌더러만 | 계약 §1 | ✕ **스토어 경로에서 빠져 있었음(확인)** → PR 308이 스토어 v2 게시 · Core 운영 계획에 대조를 넣고 지금 운영 렌더러(Rf · Os `/1`, Vk `/2`)를 등록. **D-121(소유자 승인 2026-11-29):** Sb `/3` · Kc `/4` · Pg `operator-cr-renderer/1` 추가(PR 319). 게시 단계 ④도 `opensphere-production-product`를 부른다 | — | Vk · Rf · Os | — | ◐ |
 | V-05 | listing(스토어 소개)은 필수 | 품질 표준 G-4 | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19) | ✅ | Vk Rf Os Ui 있음. Sb Kc 없음 | — | ◐ |
@@ -124,7 +124,7 @@
 
 | ID | 요구 | 여는 조건 | 상태 |
 |---|---|---|---|
-| V-61 | 1단계: 닫힌 상태 · 증거 고정(과거 `unknown` 2건 포함) | 지금 | ✕ |
+| V-61 | 1단계: 닫힌 상태 · 증거 고정(과거 `unknown` 2건 포함) | 지금 | ◐ PR 324: 운영 읽기 활성 예전 설치 · 화면 · 예약 · 미완료 실행 · cleanup_pending 0, `unknown` 2건 영수증 · 계획 · fence 보존, A-19 재대조 스크립트 |
 | V-62 | 2단계: 예전 GHCR reader(403만 내며 돌고 있음) · 경계 정책 · 자격 참조 정리, 예전 목록 · 번들 발행 종료 | 다음 운영 반영(A-19) | ✕ |
 | V-63 | 3단계: 예전 등록 · 계획 · 인스턴스 · Shell 쓰기 분기 종료 | S2 뒤 | ⏸ S2 대기 |
 | V-64 | 4단계: `/ui/<module>/` · 짧은 주소 · `EXTENSION_COMPAT` 종료 | 더미 화면 스토어 설치 확인, 공급자 Fabric 화면 패키지화 뒤 | ⏸ |

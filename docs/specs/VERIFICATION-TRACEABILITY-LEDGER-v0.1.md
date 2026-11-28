@@ -40,14 +40,14 @@
 
 | ID | 요구 | 설계 | 심사 | 호스트 | 패키지 | 운영 | 상태 |
 |---|---|---|---|---|---|---|---|
-| V-01 | **패키지 이벤트 선언 · 호스트 발행 · 알림**(C-9) | 계약 §10, D-100 | ✕ `events` part 스키마 · 세 판정기 없음 | ✕ `events.rs`는 `core.operation.*`만, 생명주기 outbox · 감시자 없음 | ✕ Vk에만 `events.json`이 있으나 **번들에 안 들어가고 형식도 계약과 다름**(`observation` · `durationSeconds` ↔ `when` · `title` · `body` · `dedupeSeconds`). 나머지 없음 | ✕ | ✕ |
+| V-01 | **패키지 이벤트 선언 · 호스트 발행 · 알림**(C-9) | 계약 §10, D-100 | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19): `events` part 스키마 · 세 판정기 | ✕ `events.rs`는 `core.operation.*`만, 생명주기 outbox · 감시자 없음 | ✕ Vk에만 `events.json`이 있으나 **번들에 안 들어가고 형식도 계약과 다름**(`observation` · `durationSeconds` ↔ `when` · `title` · `body` · `dedupeSeconds`). 나머지 없음 | ✕ | ✕ |
 | V-02 | **로그 수집 · 귀속 · 마스킹 · 열람**(C-10), `logFormat` | 계약 §11, D-100 | ✕ | ✕ 노드 수집기(filelog) · `instance.logs` · `os logs` · `osr.logs.read` 없음 | ✕ | ✕ 패키지 Pod 로그는 OpenObserve에 들어가지 않는다 | ✕ |
-| V-03 | **알 수 없는 part는 세 판정기가 함께 판정** | 계약 §1 | ✕ part 이름 제한 없음. digest와 JSON 형식만 본다(`store-product.mjs` 262행~) | — | — | — | ✕ |
+| V-03 | **알 수 없는 part는 세 판정기가 함께 판정** | 계약 §1 | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19): 계약의 part 이름만 받음 | — | — | — | ✕ |
 | V-04 | 운영 발행은 `productionExecutionRenderers`에 든 렌더러만 | 계약 §1 | ✕ **스토어 경로에서 빠져 있었음(확인)** → PR 308이 스토어 v2 게시 · Core 운영 계획에 대조를 넣고 지금 운영 렌더러(Rf · Os `/1`, Vk `/2`)를 등록 | — | Vk · Rf · Os | — | ◐ |
-| V-05 | listing(스토어 소개)은 필수 | 품질 표준 G-4 | ✕ 판정기는 선택으로 둔다 | ✅ | Vk Rf Os Ui 있음. Sb Kc 없음 | — | ◐ |
-| V-06 | Fabric 화면은 내장 PostgreSQL 기준(13개 탭) | 소유자 기준(2026-11-28), 모듈 명세 §6.6 · §7.6 | ✕ 화면 없는 공급자 패키지도 통과 | ◐ 틀 · 원장 값 ✅, 내장 수준 값(H1)은 Codex 작업 중, 엔진 내부 값(H2)은 설계 전 | Vk Rf Os 13탭. **Pg Sb Kc는 미병합 PR 286~288에만 있음** | Vk만 | ◐ |
+| V-05 | listing(스토어 소개)은 필수 | 품질 표준 G-4 | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19) | ✅ | Vk Rf Os Ui 있음. Sb Kc 없음 | — | ◐ |
+| V-06 | Fabric 화면은 내장 PostgreSQL 기준(13개 탭) | 소유자 기준(2026-11-28), 모듈 명세 §6.6 · §7.6 | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19): 화면 없는 공급자 거절 | ◐ 틀 · 원장 값 ✅, 내장 수준 값(H1)은 Codex 작업 중, 엔진 내부 값(H2)은 설계 전 | Vk Rf Os 13탭. **Pg Sb Kc는 미병합 PR 286~288에만 있음** | Vk만 | ◐ |
 | V-07 | 회수 verify v2를 새 Job 이미지에 강제 | 계약 §7.3 | ◐ PR 309: 새 판 Claim에 `verifyReceipt: "v2"` 필수 | ◐ 선언이 있으면 allow/deny 거절, `auth_rejected`만 회수 성공 | Vk Rf Os v2 | — | ◐ |
-| V-08 | provider 패키지의 `releaseCompatibility`(판 올림 때 자격 회수) | #241 검토 규칙, PR 290 | ✕ 선택 | ✅ Services 053 · 056 · 057 | Rf Os 있음, Vk 조건부. Sb Kc Pg는 PR 286~288에서 추가(미병합) | ✕ 이행 056~058 미반영 | ◐ |
+| V-08 | provider 패키지의 `releaseCompatibility`(판 올림 때 자격 회수) | #241 검토 규칙, PR 290 | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19): Claim 발급 공급자에 필수 | ✅ Services 053 · 056 · 057 | Rf Os 있음, Vk 조건부. Sb Kc Pg는 PR 286~288에서 추가(미병합) | ✕ 이행 056~058 미반영 | ◐ |
 | V-09 | 로그에 자격이 찍히지 않는다는 시험 | 계약 §9 · §11.3 | ◐ 격리 시험 단계 추가(S6 A8) | — | **2026-11-28 격리: 여섯 패키지 실제 발급 · 회수, 51개 스트림 자격 0건**(더미 화면은 해당 없음). 정식 판 게시 때 다시 돌린다 | — | ◐ |
 | V-10 | 외부 노출 · 로그인 연동의 패키지 계약 | 계약 19스펙 빈칸 | ✕ | ◐ `web-app/1` · 노출 · oidc-client 있음. `engine` 클래스는 스토어 설치 불가 | ✕ | — | ◐ |
 | V-11 | 의존성 · 판 호환(배타 · 순환 규칙) | 계약 19스펙 빈칸 | ◐ 의존 잠금 · 범위만 | ◐ | Kc가 Pg · Sb를 요구 — Pg가 아직 스토어에 없음 | — | ◐ |
@@ -85,7 +85,7 @@
 
 | ID | 요구 | 심사 | 호스트 | 패키지 | 상태 |
 |---|---|---|---|---|---|
-| V-35 | M3 문제 코드 사전("먼저") | ✕ 스키마 없음 | ◐ 호스트가 `image-pull-auth` · `crash-loop`을 내지만 사전과 잇지 않음 | Vk `problems.json`만 있고 **번들에 안 들어감** | ✕ |
+| V-35 | M3 문제 코드 사전("먼저") | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19): `problems` part 스키마 | ◐ 호스트가 `image-pull-auth` · `crash-loop`을 내지만 사전과 잇지 않음 | Vk `problems.json`만 있고 **번들에 안 들어감** | ✕ |
 | V-36 | M1 명령 의미 · M2 건강 신호 · M4 런북 · M5 관측 주석 · M6 에이전트 시험 | ✕ | ✕ | ✕ | ✕ |
 | V-37 | O1 MCP 어댑터 · O2 위임 action(`osr.agent.*`) · O4 봉인 제안 · O6 기록 · O7 예산 | — | ✕ `mcp.rs`는 상태 도구 하나, 에이전트 세션은 거절만 | — | ✕ |
 | V-38 | 공개 전 선행 조건(Nexus 감사 R-13 · R-09 · R-08 · R-15) | — | ◐ 후속 기록이 2026-11-17 이후 갱신되지 않음 | — | 확인 필요 |
@@ -95,11 +95,11 @@
 | ID | 요구 | 상태 | 비고 |
 |---|---|---|---|
 | V-40 | 형식 · 정규 바이트 · 두 판정기 일치 · 신뢰 사슬 · 같은 판 다른 digest 거절 | ✅ | |
-| V-41 | **빌드 증명 대조**(공급자 등록부의 빌더 정책 ↔ 실제 provenance, 셀프 호스티드 금지) | ✕ 빌더 정책은 중복 여부만 검사. provenance는 자기 선언 | 키를 가진 누구나 빌더를 주장할 수 있다 |
+| V-41 | **빌드 증명 대조**(공급자 등록부의 빌더 정책 ↔ 실제 provenance, 셀프 호스티드 금지) | ◐ main 병합(PR 300 빌더 정책 대조, PR 299 원장 출처), 기본 스토어 게시 단계 ④가 `store-build-provenance` 판정을 부름(2026-11-29), 운영 미반영 | 실제 보호 main 발행 증거로는 아직 게시 전 |
 | V-42 | **SBOM이 실제 내용물을 담는다** | ◐ 발행 SBOM(PR 297 병합) · 패키지 SBOM 참조와 원장 출처(PR 299 병합). PR 312(판정 스키마가 이미지 SBOM 참조를 거절하던 결함 수정) 검수 중 | **2026-11-28 검수 지적:** PR 312의 `externalDocumentRefs`에 개수 하한이 없어 빈 배열이 통과 → 패키지가 이미지 SBOM을 하나도 가리키지 않아도 됨. 하한 · 상한 · 중복 거절과 세 판정기 공유 음성 사례를 Codex #316에 지시 → **수정됨(312 `241f87c4`):** 참조 1~64개, 같은 SBOM 해시 중복 거절, 빈 `packages` 거절, 세 판정기 서명 사례 7개 통과(이전 head는 음성 5개 허용), 게시된 기본 스토어 3판 읽기 영향 없음 |
-| V-43 | 라이선스 허용 목록 | ✕ | `LicenseRef-Proprietary`도 통과 |
+| V-43 | 라이선스 허용 목록 | ◐ 기본 스토어 게시 단계 ④(2026-11-29, `.runtime/default-store-20261127/quality.mjs` · `license-policy.json`): 패키지 자신의 라이선스는 허용 목록, 이미지 구성요소는 차단 목록(SSPL · BUSL · Elastic · Commons-Clause · 비상업 CC · 독점 · AGPL은 예외 기록이 있어야), 판별 불가(NOASSERTION · LicenseRef-해시)는 건수 기록. 시험: SSPL 거절, AGPL 예외 있을 때만 통과 | 정본(Backbone 저장소)으로 옮기는 것은 다음 단계. PG 이미지 6개 실측: 판별 불가 747건 · copyleft 408건(Debian 기반 이미지의 GPL · LGPL) |
 | V-44 | **취약점 기준**(Critical 차단, High 30일) | ◐ 발행 검사 PR 297 · 외부 빌드 수용 PR 304(병합 대기) | **2026-11-28 첫 검출:** PostgreSQL이 쓰는 StackGres `cluster-controller:1.19.5`에 수정 가능한 Critical 6건(PyJWT · certifi) → PG 게시 보류. 패치 판(= HISS StackGres operator 판 올림) 또는 영향 근거가 있는 30일 예외 중 소유자 결정 필요(Codex #310 근거: 공개된 1.19.6에도 같은 6건이 남고 1.19.7 · 1.20은 아직 없음. 정적 분석으로는 PyJWT 검증 · certifi 사용 경로를 찾지 못했으나, PG Pod에 egress 제한이 없어 망을 완화 근거로 쓸 수 없음). **소유자 결정(2026-11-28): 조건부 30일 예외.** 조건: ① 깨끗한 격리에서 기동 · 재조정 · 재시작 · 장애 전환 중 PyJWT import · certifi 로드 · 외부 연결이 없음을 실측 ② PG Pod 출구 제한을 더하고 정상 · 재시작 · Claim이 유지됨을 시험 ③ 대상 digest · CVE · 영향 근거 · 만료 · 해결 계획을 담은 예외 기록을 검토된 파일로. 하나라도 닿는 경로가 나오면 예외 없이 보류로 바꾼다. 만료는 승인 기록 시점부터 30일, 만료 전에 StackGres upstream(1.19.7 · 1.20)을 다시 검사한다. **2026-11-28 조건 1 · 2 통과(Codex #314, Claude 검수):** 조건 1 영수증 `sha256:c1727511…` — 고정 digest에서 기동 · managed SQL · 인증서 교체 · 재시작 · 리더 전환 동안 Python은 patronictl 1회(urllib3 import, CA는 서비스 계정 CA), PyJWT import 0, certifi 번들 0, 클러스터 밖 연결 0(Cilium 감시 유실 0). 조건 2 영수증 `sha256:2d6c61ff…` — 정책 전 연결 → 정책 뒤 Cilium 거부 2건, 두 구성원 재시작 · 리더 전환, 제품 경로 Claim 발급 · 회수(NOLOGIN, DB 보존) · Keycloak 회사 로그인 200, 승인 삭제로 정책 제거, 운영 보호 대상 300개 전후 일치. 호스트 PR 310(새 `operator-cr/1` PG 인스턴스마다 `<instance>-osr-egress` CiliumNetworkPolicy: API 6443 · 클러스터 DNS · 같은 클러스터 5432 · 8009만, world 거부, 백업 목적지 없음) · 예외 PR 311(digest `28b28f15…`에만, **만료 2026-12-28T14:09:13Z**). OnGres 이미지 넷은 Critical 0. **열린 확인(Codex #316):** PG 게시 사전 검사에서 Claim Job 이미지 High 1건이 예외 · 기한 기록 없이 통과 — B2의 "High 30일 기록"이 게시 단계에서 남는지 확인 중 → **확인됨:** 보고서 `findings.high[].dueAt`에 30일 기한이 남고 보호 원장에 보고서 해시 · High 건수가 기록된다(PR 297). 해당 건은 CVE-2026-84782(Debian `libssl3` 3.0.20, 수정판 3.0.22) — 우리가 빌드하는 이미지라 기반 갱신 PR을 Codex #317에 지시(재발행 때 함께 해소) → PR 313(발행 구성요소 15개 조사, 13개에 Debian 보안 패키지 해시 고정; distroless 계열 High 1→0, Samba 128→0, Edge 7→0). **검수 지적(#318):** 운영 CI 러너에서 `security.debian.org`가 IPv6 우선으로 연결 실패, pool 주소는 다음 판에 사라짐 → snapshot 영구 주소 · 리다이렉트 한정 · 러너 실측 영수증 · 고정값 갱신 절차 요구. **보류:** R2D2(OpenClaw) High 12 · Magpie High 5는 애플리케이션 의존성, S6 일곱 패키지 밖 — 에이전트 전략 구현(D-119) 때 다시 본다 |
-| V-45 | 품질 등급(검증됨 · 검토됨 · 인증됨)과 설치본 최소 등급 | ✕ `enforced:false`, 계산 없음 | |
+| V-45 | 품질 등급(검증됨 · 검토됨 · 인증됨)과 설치본 최소 등급 | ◐ 표시(PR 298 병합). 계산은 게시 단계 ④: SBOM 묶음 · 라이선스 · 취약점(게시 시점 예외 재확인) · 표준 제품 · 빌드 출처 · 운영 렌더러 판정을 모두 통과해야 `verified`, 보고서는 `store/quality/sha256-….json`, 서명 항목이 digest로 고정. 최소 등급 집행은 `enforced:false` 그대로 | 음성 시험: S6 이전 판(Valkey) 거절, 예외 빠진 파일 · SBOM 변조 · 증거 누락 거절. 외부 이미지(OnGres) High 542건은 차단 아님 · 30일 기록 |
 | V-46 | 설치 시험(일회용 kind) · SDK CLI · Rust 판정기 이미지 · 품질 보고서 | ✕ | "인증됨"을 받을 길이 없다 |
 | V-47 | 스토어 토큰의 과권한 경고 · 거절 | ✕ | 스토어 자격 명세 F-6 |
 | V-48 | 카탈로그 1.1 `Image` · `PackageCard`, `store.detail.intro` 표시 | ◐ 판정기 ✅, Console 렌더러 ✕ | |

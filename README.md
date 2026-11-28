@@ -65,6 +65,7 @@ OpenSphere의 계층 구조 설계, 구조 방향, 명세 초안을 모으는 �
 | [O-4·O-7 에이전트 신원](docs/architecture/OPENSPHERE-AGENT-IDENTITY-O4-O7-v0.1.md) | 에이전트 신원 정본, 상시 위임, 호출 사슬 |
 | [에이전트 구성 재검토](docs/architecture/OPENSPHERE-AGENT-RUNTIME-REVIEW-v0.1.md) | KubeVirt 자리 VM, 세 출구, 원칙 R-1~R-6(하네스는 D-119로 OpenClaw) |
 | [검증 추적 대장](docs/specs/VERIFICATION-TRACEABILITY-LEDGER-v0.1.md) | 승인된 요구가 심사 · 구현 · 패키지 · 운영까지 갔는지(V-01~V-60), 누락 경위, 처리 등급 A~F. 결정 · 게시 · 운영 반영 때마다 갱신 |
+| [레포 스토어 읽기 규칙 — 외부 시스템용](docs/specs/STORE-REPO-READING-RULES-v0.1.md) | D-120: OpenSphere가 아닌 시스템이 스토어를 읽는 원칙 R-1~R-10, 읽기 순서 · 검사, 적합성 확인. 참조 판독기 `tools/store-reader/` |
 | [새 패키지 Console 승인 · 레지스트리 확장](docs/specs/PACKAGE-ADMISSION-IN-CONSOLE-v0.1.md) | 앵커가 서명한 정책 상한 안에서 새 패키지 프로필을 Console · MFA로 채택(신뢰 두 층), 스토어별 허용 이미지 레지스트리. 대장 V-66 · V-67, 질문 Q-P1~Q-P5 |
 | [예전 채널 정리 방침](docs/specs/LEGACY-CHANNEL-CLEANUP-POLICY-v0.1.md) | S5: 보존할 것(원장 · 감사 · 서명 증거 · 공용 경로)과 지울 것, 단계 1~5와 여는 조건 |
 | [S6 표준 모듈 적격](docs/specs/STORE-BASE-S6-STANDARD-MODULE-v0.1.md) | 스토어 기본 구성 완료 기준 S6: 패키지 적격(이벤트 · 로그 · 문제 코드 선언과 강제, 모르는 part 거절, listing · 화면 · 회수 선언 필수, 자격 로그 시험) · 공급망 신뢰(실제 SBOM · 취약점 · 라이선스 · 빌드 증명 · 등급) |

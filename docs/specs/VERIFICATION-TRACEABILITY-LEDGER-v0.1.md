@@ -40,7 +40,7 @@
 
 | ID | 요구 | 설계 | 심사 | 호스트 | 패키지 | 운영 | 상태 |
 |---|---|---|---|---|---|---|---|
-| V-01 | **패키지 이벤트 선언 · 호스트 발행 · 알림**(C-9) | 계약 §10, D-100 | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19): `events` part 스키마 · 세 판정기 | ✕ `events.rs`는 `core.operation.*`만, 생명주기 outbox · 감시자 없음 | ✕ Vk에만 `events.json`이 있으나 **번들에 안 들어가고 형식도 계약과 다름**(`observation` · `durationSeconds` ↔ `when` · `title` · `body` · `dedupeSeconds`). 나머지 없음 | ✕ | ✕ **구현 단위(2026-11-29, Codex 보고서 채택):** C9a 규칙 조회(PR 321) · C9b-1 outbox(PR 322, 재시작 시험 포함) · C9b-2 Swallow 전송 · 화면 · C9c-1 감시자 · C9c-2 중복 억제(#324부터 진행). |
+| V-01 | **패키지 이벤트 선언 · 호스트 발행 · 알림**(C-9) | 계약 §10, D-100 | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19): `events` part 스키마 · 세 판정기 | ✕ `events.rs`는 `core.operation.*`만, 생명주기 outbox · 감시자 없음 | ✕ Vk에만 `events.json`이 있으나 **번들에 안 들어가고 형식도 계약과 다름**(`observation` · `durationSeconds` ↔ `when` · `title` · `body` · `dedupeSeconds`). 나머지 없음 | ✕ | ✕ **구현 단위(2026-11-29, Codex 보고서 채택):** C9a 규칙 조회(PR 321) · C9b-1 outbox(PR 322, 재시작 시험 포함) · C9b-2 Swallow 전송 · 화면 · C9c-1 감시자 · C9c-2 중복 억제(#324부터 진행). C9b-2 PR 325 · C9c-1 PR 326 · C9c-2 PR 328(격리: 반복 Event 96 · 수신자 96 · Swallow 503에서도 승인 · 감사 1.02초 커밋). |
 | V-02 | **로그 수집 · 귀속 · 마스킹 · 열람**(C-10), `logFormat` | 계약 §11, D-100 | ✕ | ✕ 노드 수집기(filelog) · `instance.logs` · `os logs` · `osr.logs.read` 없음 | ✕ | ✕ 패키지 Pod 로그는 OpenObserve에 들어가지 않는다 | ✕ **구현 단위:** C10b 조회 권한 · 한도(PR 323, 시험 저장소) · C10a-1 노드 수집 · C10a-2 마스킹 · 저장(HISS H3에 묶임). |
 | V-03 | **알 수 없는 part는 세 판정기가 함께 판정** | 계약 §1 | ◐ main 병합(PR 296 `opensphere-standard-product`), 운영 미반영(A-19): 계약의 part 이름만 받음 | — | — | — | ✕ |
 | V-04 | 운영 발행은 `productionExecutionRenderers`에 든 렌더러만 | 계약 §1 | ✕ **스토어 경로에서 빠져 있었음(확인)** → PR 308이 스토어 v2 게시 · Core 운영 계획에 대조를 넣고 지금 운영 렌더러(Rf · Os `/1`, Vk `/2`)를 등록. **D-121(소유자 승인 2026-11-29):** Sb `/3` · Kc `/4` · Pg `operator-cr-renderer/1` 추가(PR 319). 게시 단계 ④도 `opensphere-production-product`를 부른다 | — | Vk · Rf · Os | — | ◐ |
@@ -66,9 +66,9 @@
 | V-20 | **P1 기준 실증**(재빌드 0회 · 알림 · 로그 포함) | 재작성 6.1 g | ✕ | G1 · C9 · C10 선행 |
 | V-21 | **재빌드 0회를 자동으로 확인**(패키지 흐름 전후 Backbone digest · 정책 지문 동일) | D-95 · D-105 | ◐ 도구 PR 306(이미지 · 사양 · Nexus 정책 · 호스트 계약 · 이행 비교, Valkey · 정적 UI 격리 실행기에 연결) | 실제 패키지 작업 전후 측정은 아직 |
 | V-22 | G1 사용자용 Gitea 패키지(`delivery.gitea`) | 재작성 6.1 e, D-98 | ✕ | |
-| V-23 | **H3 · H3b: HISS를 스토어 `hiss` 클래스로 설치 · 갱신**, HISS 실행부 · 승인 웹훅, Setup 부트스트랩을 원장에 기록 | D-88 | ✕ 스토어는 `ui` · `provider`만 설치 가능. HISS는 운영자 스크립트(`scripts/hiss/*`) | "Backbone만 스토어 밖"이 깨져 있다 |
+| V-23 | **H3 · H3b: HISS를 스토어 `hiss` 클래스로 설치 · 갱신**, HISS 실행부 · 승인 웹훅, Setup 부트스트랩을 원장에 기록 | D-88 | ✕ 스토어는 `ui` · `provider`만 설치 가능. HISS는 운영자 스크립트(`scripts/hiss/*`) | "Backbone만 스토어 밖"이 깨져 있다 **2026-11-29 조사(Codex #326 보고서):** 5단위 — ① 서명 계약 · 판정기 ② 전용 실행부 · 웹훅 ③ 스토어 계획 · MFA ④ 갱신 · 되돌리기(CRD storedVersions) ⑤ Setup 부트스트랩 동일 번들. ① · ②는 #327에서 진행, 첫 패키지는 관측 바닥. |
 | V-24 | D-87 ② 엔진 설비 Ready를 Fabric 서비스의 사전조건으로 | D-87 | ✕ 확인 못 함 | |
-| V-25 | D-87 ④ 관측 바인딩(패키지 지표 포트를 바닥이 수집) | D-87 | ✕ | 추이 차트가 비는 원인 |
+| V-25 | D-87 ④ 관측 바인딩(패키지 지표 포트를 바닥이 수집) | D-87 | ✕ | 추이 차트가 비는 원인 **2026-11-29:** PR 329가 설치 namespace · 인스턴스 한정 바인딩을 렌더(격리 Prometheus가 `pg_up=1` 수집). **운영에는 HISS 관측 바닥(kube-prometheus-stack)과 ServiceMonitor CRD가 없다** → 바인딩이 운영에서 쓰이려면 관측 바닥 설치가 먼저. D-88에 따라 스토어 `hiss` 클래스로(V-23). |
 | V-26 | HISS H4 카나리 · etcd · Longhorn 백업 복원 1회 | HISS v0.2 | ✕ | |
 | V-27 | I5 에이전트용 명령 설명서 생성 | 재작성 6.1 j | ✕ | |
 | V-28 | D-90 설치 금지 레이어의 거절에 대한 음성 시험 | D-90 | ◐ 시험 PR 307(격리 PG에서 설치 · 업데이트 모두 P0090, 트리거 끈 대조군이 잡음) | |

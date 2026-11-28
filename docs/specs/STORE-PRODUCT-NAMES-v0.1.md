@@ -22,7 +22,7 @@
 
 ## 3. 예약 이름
 
-`store`, `neutral`, `spec`, `test`, `example`, `local`, `any`, `all`, `none`, `default`, `descriptor`(part 이름과 충돌), 그리고 `os-`로 시작하는 이름(기존 OpenSphere 부분 part `os-manual` 등과 혼동). 예약 이름은 등록할 수 없다. `opensphere`는 등록됨(아래 표).
+`store`, `neutral`, `spec`, `test`, `example`, `local`, `any`, `all`, `none`, `default`, `descriptor`(part 이름과 충돌), 그리고 `os-`로 시작하는 이름(기존 OpenSphere 부분 part `os-manual` 등과 혼동) · `store-`로 시작하는 이름(중립 content part `store-manual` · `store-knowledge` · `store-listing`과 혼동). 예약 이름은 등록할 수 없다. `opensphere`는 등록됨(아래 표).
 
 ## 4. 등록 절차
 

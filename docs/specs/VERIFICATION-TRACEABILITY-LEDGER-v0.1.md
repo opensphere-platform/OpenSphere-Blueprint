@@ -169,3 +169,4 @@ Claude가 코드에서 직접 다시 확인한 것(2026-11-28): Valkey 조립 pa
 |---|---|---|---|---|
 | StackGres `cluster-controller:1.19.5` Critical 6건 조건부 예외(CVE-2026-102268 · GHSA-6q48-6c7w-9gw2) | V-44 | 예외 기록 PR 병합 시점 + 30일(병합 전이면 약 2026-12-28) | 만료 7일 전(약 2026-12-21) | StackGres upstream 1.19.7 · 1.20을 다시 검사. 고쳐진 판이 있으면 HISS StackGres operator 판 올림 → PG 재게시 → 예외 삭제. 없으면 연장하지 않고 소유자에게 다시 묻는다(연장은 새 결정) |
 | 기본 스토어 주간 재서명 | — | 2026-12-05 06:01 UTC | 2026-12-04 | 새 sequence로 재게시 |
+| Universe 스토어 목록 재서명(edge sequence 2, 패키지 0개) | — | 2026-12-04 15:04 UTC | 2026-12-03 | 새 sequence로 재서명 · 게시. 레포의 `store/`에 서명이 가리키지 않는 이력 사본(catalog-1 · catalog-2 · 등록부 sequence 1)과 `trust.sig.json` 없음이 남아 있다 |

@@ -277,6 +277,7 @@ Backbone main `cb28eebd`의 코드와 패키지를 대조했다. 첫 테넌트�
 | F5 | 원형 실행 문서의 env는 `instance.name` · `instance.namespace` · `preset.*`만 참조할 수 있다. 테넌트 값을 인스턴스에 넣는 길이 없다 | `osr_execution_document.rs` `references_for` | **미룸.** 두 번째 테넌트 전에 `tenant.address.*` 같은 호스트 소유 참조를 원형에 더한다. 렌더러 판이 올라가므로 운영 렌더러 승인(D-121 방식)이 필요하다 |
 | F6 | 자리 `assembly`(어셈블리가 공급 인스턴스를 함께 만듦)는 **앞 계획이 만든 인스턴스**만 받는다 | `osr_assembly.rs` `check_component`(`previous_step`) | 신원 어셈블리는 계획 둘로 간다: ① 전용 PostgreSQL 만들기 ② Keycloak(연결 둘 + 생성). MFA 두 번 |
 | F7 | Samba AD 패키지는 인스턴스 둘까지 허용한다 | 프로필 `provider.samba-ad-store-1-0-1`의 `StatefulSet` 최대 2 | `main`이 있는 채로 `opensphere-dev-ad`를 만들 수 있다. 프로필 변경 없음 |
+| F8 | **스토어 패키지는 살아 있는 인스턴스가 있거나 그 설치본에 기대는 다른 설치본이 있으면 갱신 · 내리기를 할 수 없다** | Services 039 `osr.qualified_installed_source`(인스턴스 없음 · 기대는 활성 설치본 없음) | PostgreSQL을 새 판으로 올리려면 먼저 Keycloak 인스턴스를 지우고 Keycloak 패키지를 내리고 PostgreSQL `main`을 지워야 한다. 운영 이행 순서가 길어진다(아래). **여러 테넌트가 인스턴스를 가진 채로는 엔진 패키지를 갱신할 수 없다는 뜻이므로, 실제 운영 전에 "인스턴스를 둔 채 갱신"을 따로 설계해야 한다**(미룬 것에 더함) |
 
 **세부 순서**
 
@@ -295,7 +296,23 @@ Backbone main `cb28eebd`의 코드와 패키지를 대조했다. 첫 테넌트�
  노출        my.dev.opensphere.co.kr → Keycloak      (expose 계획, MFA)
 ```
 
-**미룬 것에 더함(두 번째 테넌트 전에 필요):** F5의 인스턴스별 테넌트 값(Keycloak 공개 주소, Samba realm), 그에 따른 렌더러 판과 운영 승인.
+**운영 이행 순서(F1 · F8 반영, §4.6의 표를 대신한다).** 모두 격리 Console 경로(U6)에서 먼저 통과시킨다.
+
+| # | 단계 | 승인 | 채우는 점검표 칸 |
+|---|---|---|---|
+| 1 | Keycloak `company` 지우기(연결 둘 회수 포함) | MFA | 1-5 Keycloak · 1-7 PostgreSQL · Samba AD |
+| 2 | Keycloak 패키지 내리기 | MFA | 1-3 Keycloak |
+| 3 | PostgreSQL `main` 지우기 | MFA | 1-5 PostgreSQL |
+| 4 | PostgreSQL 패키지 갱신(인스턴스 한도를 올린 새 판) | MFA | 1-2 PostgreSQL |
+| 5 | Samba AD `opensphere-dev-ad` 만들기, 그 뒤 `main` 지우기 | MFA 둘 | 1-4 · 1-5 Samba AD, 3-3 |
+| 6 | Keycloak 새 판 설치(어셈블리 층) | MFA | 1-1 Keycloak, 3-5 |
+| 7 | 어셈블리 계획 ①: 전용 PostgreSQL `opensphere-dev-identity-pg` | MFA | 3-6 |
+| 8 | 어셈블리 계획 ②: Keycloak `opensphere-dev-identity`(연결 둘 + 생성) | MFA | 3-6 · 3-2 |
+| 9 | 발급자 노출 `my.dev.opensphere.co.kr` | MFA | 노출 |
+
+**미룬 것에 더함:**
+- 두 번째 테넌트 전에 필요: F5의 인스턴스별 테넌트 값(Keycloak 공개 주소, Samba realm), 그에 따른 렌더러 판과 운영 승인.
+- 실제 운영 전에 필요: F8의 "인스턴스를 둔 채 패키지 갱신".
 
 ## 8. 소유자가 정할 것 — 정해짐(D-126, 2026-11-29 "권고대로 구현")
 

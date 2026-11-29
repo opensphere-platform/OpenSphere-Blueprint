@@ -260,7 +260,9 @@ handover:
 | U1b 레일 테넌트 화면 | 병합, **운영 반영됨(A-27, 2026-11-30, 채택 95 · 96)** | PR 363 · PR 365(호스트 Fabric 틀). 격리 Console 경로에서 선언까지 확인 |
 | U2 테넌트 범위 | 병합, **운영 반영됨(A-27, 2026-11-30, 채택 95 · 96)** | PR 362(Core 060). 이름으로 정함 — §4.2의 구현 메모 |
 | U3 계획의 테넌트 | 병합, **운영 반영됨(A-27, 2026-11-30, 채택 95 · 96)**. 운영은 어셈블리 경로가 꺼져 있어 U7 전까지 효과 없음 | PR 362(`genesis` 목적, 자리 `tenant`, 이름 검사) |
-| U4 ~ U8 | 남음 | 스토어 어셈블리 층 · `assembly.identity` · Keycloak `publicHost` → 어셈블리 화면 → 격리 E1~E9 → 운영 켜기 → 운영 이행 |
+| U4a 어셈블리 층(호스트) | 병합, 운영 반영 전(A-28) | PR 367(호스트 계약 `assembly` 섹션, Services 070) · PR 368(D-124 층 판정, Core 062 예약 호스트) |
+| U4b 패키지 소스 | PR 369(2026-11-30) | PostgreSQL 프로필 1.1.0 · Keycloak `plane: assembly` · 정의 `triangles/assembly.identity` · 서비스 섹션 일반화 · 스토어 목록의 층 · 발행 관문(§7.2의 F9 ~ F11) |
+| U4c ~ U8 | 남음 | 순번 9 · 신뢰 T7 → 어셈블리 화면 → 격리 E1~E9 → 운영 켜기 → 운영 이행 |
 
 ### 7.2 U4 선행 조사 결과와 세부 순서 (2026-11-30)
 
@@ -278,6 +280,15 @@ Backbone main `cb28eebd`의 코드와 패키지를 대조했다. 첫 테넌트�
 | F6 | 자리 `assembly`(어셈블리가 공급 인스턴스를 함께 만듦)는 **앞 계획이 만든 인스턴스**만 받는다 | `osr_assembly.rs` `check_component`(`previous_step`) | 신원 어셈블리는 계획 둘로 간다: ① 전용 PostgreSQL 만들기 ② Keycloak(연결 둘 + 생성). MFA 두 번 |
 | F7 | Samba AD 패키지는 인스턴스 둘까지 허용한다 | 프로필 `provider.samba-ad-store-1-0-1`의 `StatefulSet` 최대 2 | `main`이 있는 채로 `opensphere-dev-ad`를 만들 수 있다. 프로필 변경 없음 |
 | F8 | **스토어 패키지는 살아 있는 인스턴스가 있거나 그 설치본에 기대는 다른 설치본이 있으면 갱신 · 내리기를 할 수 없다** | Services 039 `osr.qualified_installed_source`(인스턴스 없음 · 기대는 활성 설치본 없음) | PostgreSQL을 새 판으로 올리려면 먼저 Keycloak 인스턴스를 지우고 Keycloak 패키지를 내리고 PostgreSQL `main`을 지워야 한다. 운영 이행 순서가 길어진다(아래). **여러 테넌트가 인스턴스를 가진 채로는 엔진 패키지를 갱신할 수 없다는 뜻이므로, 실제 운영 전에 "인스턴스를 둔 채 갱신"을 따로 설계해야 한다**(미룬 것에 더함) |
+| F9 | 스토어 목록은 연결된 스토어의 패키지를 **종류(이름 앞부분)로만** 층에 묶었다. Keycloak은 종류가 `provider`라서 `plane: assembly`여도 Fabric 묶음에 나온다 | `osr_store.rs` `store_offers`(`group_of(class, None)`) | 판독기가 검증한 제품 part의 plane을 `detail.plane`에 기록하고, 목록은 그 plane으로 묶는다. 기록이 없는 예전 행은 종류로 묶는다(PR 369) |
+| F10 | 등록된 스토어의 정의 패키지에 **설치 단추**가 나온다. 정의는 설치하는 것이 아니다 | `osr_store.rs` `qualify_offers` | 정의는 상태 `definition`("어셈블리에서 고름"), 사유 `definition_not_installed`로 보이고 설치 단추가 없다(PR 369) |
+| F11 | 기본 스토어의 발행 관문은 이미지 SBOM 참조가 없는 패키지를 거절한다(정적 화면 패키지만 예외). 정의 패키지를 실을 수 없다 | `scripts/osr/store-quality.mjs` | 정의 전용 판정을 더했다. 종류 `assembly`, 정의 part 하나, JSON layer만, 실행 · 이미지 없음. SPDX가 서명된 layer와 하나씩 같아야 한다(PR 369) |
+| F12 | 정의의 `connections` · `access`는 계획의 Claim과 정확히 같아야 한다 | `osr_assembly.rs` `check_component` | 신원 정의에는 넣지 않았다. 동시 접속 수는 계획 때 운영자가 고른다 |
+
+**정의 `triangles/assembly.identity`(PR 369에서 확정한 모양).** §4.4의 초안과 다른 점은 셋이다.
+- 구성요소가 둘이다: `database`(전용 PostgreSQL)와 `keycloak`. 규제 테넌트는 플랫폼 공용 DB를 쓸 수 없으므로 DB 자리는 `assembly`(권고) · `tenant`만 허용하고 `shared`는 없다.
+- 노출 호스트는 예약어 `identity.tenant`다(F4). 경로는 `/realms/` · `/resources/`이고 관리 콘솔 경로는 열지 않는다.
+- 패키지 범위는 모두 `^1.0.0`(호환 판)이다.
 
 **세부 순서**
 

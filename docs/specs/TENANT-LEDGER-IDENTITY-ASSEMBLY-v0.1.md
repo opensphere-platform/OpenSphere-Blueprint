@@ -262,6 +262,41 @@ handover:
 | U3 계획의 테넌트 | 병합, **운영 반영됨(A-27, 2026-11-30, 채택 95 · 96)**. 운영은 어셈블리 경로가 꺼져 있어 U7 전까지 효과 없음 | PR 362(`genesis` 목적, 자리 `tenant`, 이름 검사) |
 | U4 ~ U8 | 남음 | 스토어 어셈블리 층 · `assembly.identity` · Keycloak `publicHost` → 어셈블리 화면 → 격리 E1~E9 → 운영 켜기 → 운영 이행 |
 
+### 7.2 U4 선행 조사 결과와 세부 순서 (2026-11-30)
+
+Backbone main `cb28eebd`의 코드와 패키지를 대조했다. 첫 테넌트가 규제 프로파일(D-126 개정)이라는 점도 반영했다.
+
+**찾은 것**
+
+| # | 사실 | 근거 | U4에서 하는 일 |
+|---|---|---|---|
+| F1 | 스토어 PostgreSQL 패키지는 인스턴스를 **하나만** 허용한다. 지금 `main`이 그 하나다 | 프로필 `provider.postgres-store` 1.0.0의 `SGCluster` 최대 1 | 규제 테넌트의 전용 PostgreSQL을 만들려면 한도를 올린 새 프로필 판과 새 패키지 판이 필요하다. 신뢰 문맥에 새 프로필 지문을 넣는다(소유자 서명 적재) |
+| F2 | Keycloak 공개 주소가 패키지에 하나로 고정돼 있다(`store.json`의 `KC_HOSTNAME`) | Keycloak v2 `store.json` · 실행 문서 env | 첫 테넌트용으로 `https://my.dev.opensphere.co.kr`인 새 판을 낸다. **인스턴스마다 주소를 받는 길은 두 번째 테넌트 전으로 미룬다**(아래 F5) |
+| F3 | Samba AD의 realm이 엔진 이미지에 고정돼 있다(운영 = `AD.DEV.OPENSPHERE.CO.KR`) | `modules/provider.samba-ad/v2/directory.py`의 `REALMS` | 첫 테넌트는 그대로 쓴다. 테넌트마다 realm을 받는 길은 F5와 함께 미룬다 |
+| F4 | 어셈블리 정의의 노출 호스트는 서명된 정의 안의 고정 문자열이다 | `assembly-definition/v2`의 `exposures[].host` | 정의를 테넌트 중립으로 두기 위해 예약 이름 `identity.tenant` · `admin.tenant` · `workspace.tenant`를 두고, Core가 계획의 테넌트 선언 주소로 푼다(스키마 형식은 그대로, 뜻만 더함) |
+| F5 | 원형 실행 문서의 env는 `instance.name` · `instance.namespace` · `preset.*`만 참조할 수 있다. 테넌트 값을 인스턴스에 넣는 길이 없다 | `osr_execution_document.rs` `references_for` | **미룸.** 두 번째 테넌트 전에 `tenant.address.*` 같은 호스트 소유 참조를 원형에 더한다. 렌더러 판이 올라가므로 운영 렌더러 승인(D-121 방식)이 필요하다 |
+| F6 | 자리 `assembly`(어셈블리가 공급 인스턴스를 함께 만듦)는 **앞 계획이 만든 인스턴스**만 받는다 | `osr_assembly.rs` `check_component`(`previous_step`) | 신원 어셈블리는 계획 둘로 간다: ① 전용 PostgreSQL 만들기 ② Keycloak(연결 둘 + 생성). MFA 두 번 |
+| F7 | Samba AD 패키지는 인스턴스 둘까지 허용한다 | 프로필 `provider.samba-ad-store-1-0-1`의 `StatefulSet` 최대 2 | `main`이 있는 채로 `opensphere-dev-ad`를 만들 수 있다. 프로필 변경 없음 |
+
+**세부 순서**
+
+| 단위 | 내용 | 운영 반영 |
+|---|---|---|
+| U4a | 호스트: `plane: assembly`, 레이어 섹션 "어셈블리"(Services 이행으로 레이어 집합 확장), D-124 게시 판정(필수 `consumes` ⇔ `assembly`), 정의의 예약 호스트 `*.tenant` 해석 | Backbone 이미지 + Services 이행(A-28) |
+| U4b | 패키지: PostgreSQL 새 프로필(인스턴스 한도 ↑) · 새 판, Keycloak 새 판(`plane: assembly`, 공개 주소 `my.dev…`), 정의 패키지 `triangles/assembly.identity`, Valkey · RustFS 프로필 `-1-0-1`(점검표 1-③) | 없음(원천 저장소) |
+| U4c | 스토어 순번 9 게시(운영 Core 판정기로 후보 확인 뒤 승격), 신뢰 변경 T7(새 프로필 지문, 이전 바인딩 보존) | 소유자 서명 적재 |
+
+**첫 테넌트의 신원 구성(규제 프로파일)**
+
+```
+ Fabric      Samba AD   opensphere-dev-ad            (Fabric 화면, 테넌트 범위)
+ 어셈블리 ①  PostgreSQL opensphere-dev-identity-pg   (어셈블리 계획 1, genesis, MFA)
+ 어셈블리 ②  Keycloak   opensphere-dev-identity      (어셈블리 계획 2: 발급 둘 + 생성, MFA)
+ 노출        my.dev.opensphere.co.kr → Keycloak      (expose 계획, MFA)
+```
+
+**미룬 것에 더함(두 번째 테넌트 전에 필요):** F5의 인스턴스별 테넌트 값(Keycloak 공개 주소, Samba realm), 그에 따른 렌더러 판과 운영 승인.
+
 ## 8. 소유자가 정할 것 — 정해짐(D-126, 2026-11-29 "권고대로 구현")
 
 1. **첫 테넌트의 이름 · 슬러그.** 예: 이름 "OpenSphere 개발", 슬러그 `opensphere-dev`. 주소는 §4.6대로 둔다.

@@ -1,0 +1,242 @@
+# 테넌트 원장 · 테넌트 범위 · 신원 어셈블리 설계 v0.1
+
+- **상태:** 설계안. 구현 승인이 아니다. 각 단위의 구현, 이행, 운영 반영은 따로 승인을 받는다.
+- **작성:** 2026-11-29 · Claude. 소유자 "설계 시작"(D-124 · D-125 뒤 첫 구현 설계).
+- **상위 기준:** [기준선 D-124 · D-125](../architecture/OPENSPHERE-LAYER-BASELINE-v0.2.md), [테넌트 · 어셈블리 명세 v0.2](TENANT-ASSEMBLY-SPEC-v0.2.md) §4.0 · T-12~T-15, [공급 명세 v0.8](ASSEMBLY-FABRIC-SUPPLY-v0.8.md) §6.2, [공지 게시판 PoC v0.3](VERTICAL-POC-NOTICE-BOARD-v0.3.md) 재단계화 절.
+- **기준 시점:** Backbone main `42db10a6`. 운영은 A-26(Core `8e82968a…`, Console `8c526ad2…`), 스토어 순번 8, 신뢰 T6.
+
+## 1. 목표
+
+수직 흐름의 앞 세 단계(**Fabric → 어셈블리 → 테넌트 구성**)가 운영 Console에서 순서대로 이어지게 한다.
+- 운영의 첫 테넌트를 원장에 둔다.
+- Fabric 인스턴스마다 테넌트 범위를 둔다.
+- 신원 어셈블리(Keycloak ← PostgreSQL · Samba AD)를 어셈블리 계획으로 다시 만든다.
+
+끝나면 Governance · Workspace 단계(Genesis S3c 이후, 회사 로그인)를 이 바닥 위에서 잇는다.
+
+## 2. 지금 있는 것 (코드 · 운영 대조)
+
+| 무엇 | 어디 | 상태 |
+|---|---|---|
+| **어셈블리 계획 엔진(AF-I6)** | Core 040 `p7.assemblies` · `p7.assembly_steps`, `osr_assembly.rs`, `POST /console-api/osr/assemblies` | 구현됨. 부모 계획 하나가 이미 접수된 자식 계획들(인스턴스 · 노출 · Claim 발급/회수)을 묶는다. 승인은 MFA 한 번이다. 자식 계획 바이트는 바꾸지 않는다. 스토어 패키지의 슬롯 소비자 묶음(PR 358의 "발급 · 발급 · 생성")을 그대로 자식으로 받는다(`check_component`가 `qualifiedOffer` · 슬롯 · 자리 · 공급자 관측을 검사). **운영에서는 꺼져 있다**(`OSR_ASSEMBLY_ENABLE` 없음, 운영 원장 `p7.assemblies` 0건). **Console 화면은 없다**(API와 격리 시험만) |
+| **어셈블리 정의** | 스키마 `opensphere.assembly-definition/v2`, `osr_assembly_definition.rs` | 서명된 스토어 패키지(모듈 `assembly.*`)의 정의 part다. 구성요소 · `requires`(슬롯 · 종류 · 서비스 · 자리 `allow`/`suggest` · 용량) · 노출 · 적합성 · 인계를 담는다. **기본 스토어에 게시된 정의는 없다** |
+| **테넌트 발급자(X9)** | Core 041 `x9.tenants` · `x9.plan_bindings` · `x9.approvals`, `osr_tenant.rs`(테넌트마다 따로 도는 tenant-core 작업자, 포트 8097) | 구현됨. 테넌트 UUID를 키로 하므로 원래 여러 테넌트를 받는다. 단 **테넌트 행은 발급자 등록(S3c1) 때 처음 생긴다.** 그 전 단계(S3a · S3b)에는 테넌트가 원장에 없다. 계획의 `tenantAuthority` 목적은 `issuer` · `handover` · `business` 셋이다. 운영 0건, 격리 PoC-A 실행에 tenant-core 4개 |
+| **스토어의 층** | 패키지 `store.json`의 `product.plane`, 호스트 계약 `planeToSection` · `classToSection` | Keycloak은 `fabric-shared`라 Fabric 섹션에 놓였다. 클래스 `assembly`도 Fabric 섹션으로 간다. **어셈블리 섹션이 없다** |
+| **Fabric 화면의 소비자 생성** | PR 358(A-26) | 운영 Keycloak `company`를 이 경로로 만들었다. D-124 기준으로는 과도기 경로다 |
+| **소비자 삭제** | Core `osr_install.rs`의 delete 경로(Keycloak 전용 처리 포함), Console `instance.delete` | 코드는 있다. **운영 Console 경로로는 확인하지 않았다**(점검표 1-5 · 1-7 빈칸) |
+| **Keycloak 공개 주소** | Keycloak `store.json`의 `engineEnv.KC_HOSTNAME = https://id.dev.opensphere.co.kr` | **패키지 전체에 하나로 고정**돼 있다. 테넌트가 여럿이면 테넌트마다 다른 주소가 필요하다 |
+
+## 3. 빈 곳
+
+| ID | 빈 곳 | 왜 문제인가 |
+|---|---|---|
+| G1 | 발급자 등록 전에는 테넌트가 원장에 없다 | 신원 어셈블리(S3b)를 만들 때 "어느 테넌트의 것인지"를 잠글 수 없다(T-13) |
+| G2 | Fabric 인스턴스에 테넌트 범위가 없다 | 다른 테넌트의 Samba AD에서 연결을 받는 것을 막을 수 없다(T-12 · T-14) |
+| G3 | 어셈블리 계획의 테넌트 정보는 발급자 등록 뒤 목적에만 있다 | Genesis 앞부분의 어셈블리가 테넌트 없이 만들어진다 |
+| G4 | 스토어에 어셈블리 층과 신원 어셈블리 정의가 없다 | Keycloak이 Fabric으로 보이고, 정의가 없어 어셈블리 계획을 낼 수 없다 |
+| G5 | 어셈블리 · 테넌트 화면이 없다 | 운영 Console 경로로 흐름을 확인할 수 없다(점검표 규칙) |
+| G6 | Keycloak 공개 주소가 패키지에 고정돼 있다 | 테넌트마다 신원 주소가 달라야 한다(TQ-1) |
+| G7 | 운영 어셈블리 경로가 꺼져 있다 | 격리 E2E를 통과한 뒤 켜는 반영이 필요하다 |
+| G8 | 운영의 `company` · `main`이 테넌트 없이 있다 | 테넌트 원장으로 넘기는 이행이 필요하다(TQ-5) |
+
+## 4. 설계
+
+### 4.1 테넌트 선언 (G1)
+
+발급자 등록보다 먼저 **선언**을 둔다. 선언은 Core의 원장 행이고 실행부 쓰기는 없다.
+
+| 필드 | 뜻 | 제약 |
+|---|---|---|
+| `tenant` | 테넌트 UUID | 선언 때 Core가 만든다. 이후 X9 · 어셈블리 계획 · 세션이 모두 이 값을 쓴다 |
+| `slug` | 주소 · 이름에 쓰는 짧은 이름 | DNS 라벨, 플랫폼 안에서 고유, 바꿀 수 없음 |
+| `displayName` | 화면 이름 | 1~80자 |
+| `profile` | `standard` · `regulated` | `regulated`는 `platform` 범위 인스턴스를 쓰지 않는다(T-14) |
+| `addresses` | 신원 · 회사 관리 콘솔 · Workspace 호스트 | TQ-1. 노출 승인 호스트 집합에 들어가야 한다 |
+| `offer` | 내놓은 어셈블리 정의(패키지 `publisher/name`) | 발급자 등록 때의 `scope.definitions`(digest)는 이 안의 릴리스여야 한다 |
+| `limits` | 테넌트별 공급 한도 | v0.1은 **기록만** 한다. 집행은 공급 풀 작업(D-32) 때 |
+| `state` | `declared` → `genesis` → `active` → `decommissioning` → `retired` | 테넌트 명세 §7.1의 상태를 원장 단위로 줄인 것 |
+
+- **저장:** Core에 새 이행 `x9.declarations`를 둔다. `x9.tenants.tenant`가 이것을 참조하게 바꾼다(FK). 선언 없는 발급자 등록은 거절한다.
+- **승인:** 플랫폼 관리자 MFA(관리 Auth, `/otp`) 한 번. 테넌트 쪽 신원은 아직 없으므로 테넌트 승인은 쓰지 않는다.
+- **API:** `POST /console-api/osr/tenants`(선언), `GET /console-api/osr/tenants`, `GET /console-api/osr/tenants/<slug>`. 읽기는 B-3 범위만 보인다: 상태 · 공개 키 지문 · 건강 · 용량 · 인스턴스 · 어셈블리 목록. 원장 밖 내용(사원 · 배정 · 감사 본문)은 없다.
+- **상태 전이:** 첫 어셈블리 계획을 승인하면 `genesis`가 된다. 인도(handover, S3c2)가 끝나면 `active`다. 해체는 별도 설계(D-104 · X8d)다.
+
+### 4.2 테넌트 범위 (G2)
+
+**인스턴스.** Services 원장의 인스턴스 행에 `tenant_scope`를 둔다. 값은 `platform` · `<테넌트 UUID>` · `unassigned` 가운데 하나다.
+
+**패키지.** 서명된 프로필에 닫힌 선택지 `tenancy`를 둔다.
+- `shared-capable`(기본값): PostgreSQL, OpenSearch, RustFS, Valkey.
+- `tenant-only`: Samba AD. 디렉터리 내용이 그 조직의 신원 원천이기 때문이다.
+
+**정해지는 때**
+
+| 경로 | 범위 |
+|---|---|
+| 어셈블리 계획이 새로 만든 인스턴스(자리 `assembly` · `dedicated`) | 계획의 테넌트 |
+| Fabric 화면의 인스턴스 만들기(Fabric 층 패키지만) | 관리자가 고른다. `shared-capable`이면 기본값 `platform`, `tenant-only`이면 테넌트를 반드시 고른다 |
+| 이행 전부터 있던 인스턴스 | `tenant-only` 패키지는 `unassigned`(새 발급 거절), 나머지는 `platform` |
+
+**발급 검사.** Core와 Services가 두 겹으로 검사한다.
+- Core: 어셈블리 계획의 공급자 관측(`observed_supplier`)에 범위를 넣는다. 다음을 모두 만족해야 한다.
+  - 범위가 `platform`이거나 계획의 테넌트와 같다.
+  - `tenant-only`이면 계획의 테넌트와 같다.
+  - `regulated` 테넌트이면 `platform`이 아니다.
+- Services: Claim 행에 `tenant`를 기록한다. 발급 함수가 인스턴스 범위와 다시 대조한다.
+
+**배정(한 방향).** `unassigned` 인스턴스를 테넌트에 배정하는 동작을 둔다(관리자 MFA). 그 인스턴스에 다른 테넌트로 나간 살아 있는 Claim이 없을 때만 된다. 되돌리기는 없다. 이 동작은 도입(공급 명세 §6.3)에도 쓴다.
+
+**자리(placement) 값.** 공급 명세 §6.2에 `tenant`를 더한다. 뜻은 "이 테넌트 범위의 기존 인스턴스"이고, 공용 표시가 필요 없다. Samba AD 같은 `tenant-only` 공급자는 `tenant`만 허용한다.
+
+### 4.3 어셈블리 계획의 테넌트 (G3)
+
+모든 어셈블리 계획에 테넌트를 잠근다(T-13). `tenantAuthority`에 목적 **`genesis`**를 더한다.
+
+| 목적 | 쓰는 때 | 승인 | 조건 |
+|---|---|---|---|
+| **`genesis` (새)** | 인도 전 플랫폼이 만드는 테넌트의 어셈블리(S3b 신원 어셈블리, S3b2 발급자 노출, S3c1 앞 단계) | 플랫폼 관리자 MFA | 선언 상태 `declared` · `genesis`. 자식의 공급자가 모두 테넌트 범위 규칙을 지킨다 |
+| `issuer` | S3c1 발급자 등록 | 플랫폼 관리자 MFA | 같은 테넌트의 `genesis` 계획이 신원 어셈블리를 만들었어야 한다 |
+| `handover` | S3c2 | 플랫폼 관리자 MFA | 지금 그대로 |
+| `business` | 인도 뒤 업무 어셈블리(게시판 등) | **테넌트 승인만**(X9) | 지금 그대로 |
+
+- `tenantAuthority`가 없는 어셈블리 계획은 v1 호환을 위해 격리 시험에서만 받는다. 운영에서 켤 때는 테넌트 없는 계획을 거절한다.
+- 계획이 새로 만든 인스턴스의 범위는 Core가 묶음을 승인할 때 Services 예약 묶음(Services 047)에 테넌트를 함께 넘겨 정한다. 자식 계획 바이트는 바꾸지 않는다(AF-I6 원칙).
+
+### 4.4 스토어: 어셈블리 층과 신원 어셈블리 정의 (G4 · G6)
+
+**층.** `product.plane`에 `assembly`를 더한다. 호스트 계약 `planeToSection`에 `assembly → assembly` 섹션을 두고, `storeOrder`를 `fabric · assembly · governance · workspace · hiss`로 바꾼다. 클래스 `assembly`(정의 패키지)도 `assembly` 섹션으로 옮긴다.
+
+**D-124 판정기.** 스토어 게시 검사(운영 Core 판정기)에 다음을 더한다.
+- 필수 `consumes`가 있으면 `plane = assembly`여야 한다.
+- 없으면 `assembly`일 수 없다.
+- 어긋나면 게시를 거절한다.
+- 사람의 해석 없이 선언만 보고 정한다.
+
+**Keycloak 새 판**(순번 9)
+- `plane: assembly`.
+- 공개 주소를 패키지 `engineEnv`에서 **인스턴스 입력 `publicHost`**로 옮긴다. 이 값은 닫힌 형식이고, 그 테넌트 선언의 `addresses.identity`와 같아야 한다(Core 검사).
+- 판을 올린 프로필(`provider.keycloak-store-1-0-1`)로 다시 조립한다.
+
+**신원 어셈블리 정의 `triangles/assembly.identity`**(assembly-definition/v2)
+
+```yaml
+components:
+  - id: keycloak
+    engine: { package: triangles/provider.keycloak, range: "^<새 판>" }
+    requires:
+      - id: database
+        slot: database
+        kind: database
+        service: { package: triangles/provider.postgres, range: "^…" }
+        placement: { allow: [shared, assembly], suggest: shared }
+        connections: 20
+      - id: directory
+        slot: directory
+        kind: directory-bind
+        service: { package: triangles/provider.samba-ad, range: "^26.1129" }
+        placement: { allow: [tenant], suggest: tenant }   # 4.2의 새 자리
+    exposures:
+      - host: "<테넌트 선언의 addresses.identity>"         # S3b2, 별도 계획
+        paths: [/realms/, /resources/]
+conformance:
+  - { id: db-ready,  component: keycloak, check: claim-ready, requirement: database }
+  - { id: dir-ready, component: keycloak, check: claim-ready, requirement: directory }
+handover:
+  - { id: identity, component: keycloak, after: [db-ready, dir-ready] }   # identity.account 등은 Governance 단계에서
+```
+
+- 정의에는 주소 값을 박지 않는다. 노출 호스트는 계획 때 테넌트 선언에서 채운다. 이를 위해 노출 호스트의 "선언 참조" 형식을 정의 스키마 v2 안에서 쓸 수 있는지 먼저 확인한다. 안 되면 v3를 둔다(§7 U4 선행 확인).
+- 같은 순번 9에서 점검표 1-③(Valkey · RustFS 프로필 지문)도 함께 해소한다.
+
+### 4.5 Console 화면 (G5)
+
+모든 화면은 호스트 Fabric 틀, Carbon v12, 작은 작업 버튼을 따른다. 사용자 문구는 한국어다.
+
+| 화면 | 위치 | 내용 |
+|---|---|---|
+| **테넌트 목록** | 레일 "테넌트"(어셈블리 다음) | 이름 · 슬러그 · 상태 · 프로파일 · 신원 주소 · 어셈블리 수. "테넌트 만들기" |
+| **테넌트 만들기** | 오른쪽 서랍 | 이름 · 슬러그 · 프로파일 · 주소 셋 · 내놓을 어셈블리 · 검토 → MFA |
+| **테넌트 세부** | `#/tenants/<slug>` | B-3 범위 요약, 신원 원천 인스턴스, 어셈블리 인스턴스, Genesis 단계 진행(S3b → S3b2 → S3c1 → S3c2) |
+| **어셈블리 섹션 홈** | 레일 "어셈블리" | 레이어 설명("어셈블리 — 메일 · 신원처럼 여러 서비스를 묶어 하나의 업무를 하는 구성"), 설치된 정의 · 엔진 패키지, 어셈블리 인스턴스(테넌트 열 포함) |
+| **어셈블리 만들기** | 마법사 | ① 테넌트 ② 정의 ③ 요구마다 자리 · 공급 인스턴스(테넌트 범위로 거른 후보만) ④ 검토(부모 계획 + 자식 단계 · 연결) ⑤ MFA 한 번 ⑥ 진행. ③ · ④는 PR 358의 슬롯 선택 · 묶음 대조 코드를 다시 쓴다 |
+| **Fabric 인스턴스 표** | 기존 | "테넌트 범위" 열. 만들기 대화 상자에 범위 선택. `unassigned`이면 "테넌트에 배정" 동작 |
+| **어셈블리 층 패키지의 서비스 화면** | 기존 Keycloak 화면 | 어셈블리 경로가 켜지면 "인스턴스 만들기"를 감추고 "어셈블리에서 만들기" 안내로 바꾼다. 지우기 · 관측은 그대로 둔다 |
+
+### 4.6 운영 이행 (G7 · G8, TQ-5 구체화)
+
+테넌트 명세 v0.2 TQ-5의 권고(다시 만든다)를 신원 원천과 어셈블리로 나눠 구체화한다.
+- **Samba AD `main`은 배정한다.** 이유는 셋이다.
+  - Fabric이라 생성 경로가 바뀌지 않는다.
+  - 첫 생성이 결과 미확인으로 끝난 원인(점검표 2-④)을 아직 모른다.
+  - 배정 동작은 도입에도 필요하다.
+- **Keycloak `company`는 지우고 어셈블리 계획으로 다시 만든다.** 어셈블리라서 만드는 경로가 바뀌기 때문이다.
+
+| # | 단계 | 승인 | 채우는 점검표 칸 |
+|---|---|---|---|
+| 1 | 첫 테넌트 선언 | 관리자 MFA | 새 행 "테넌트 선언" |
+| 2 | PostgreSQL `main` → `platform`(이행 기본값), Samba AD `main` → 첫 테넌트에 배정 | 이행 · 관리자 MFA | 새 행 "테넌트 범위" |
+| 3 | Keycloak `company` 지우기(지우기 + 연결 회수 둘) | 관리자 MFA | 1-5 Keycloak, 1-7 PostgreSQL · Samba AD |
+| 4 | 신원 어셈블리 만들기(`genesis`, 공급자 PostgreSQL `main` 공용 · Samba AD `main` 테넌트) | 관리자 MFA 한 번 | 새 열 "신원 어셈블리" 1-4 · 1-6 |
+| 5 | 발급자 노출 S3b2(X7, 테넌트 신원 주소) | 관리자 MFA | 노출 행 |
+| 6 | 이후 S3c1 · S3c2 · S4(회사 로그인) | PoC v0.3 그대로 | — |
+
+- 4 앞에서 "어셈블리 경로 켜기"를 운영 반영으로 한다(§7 U7). Keycloak `company`의 realm에는 데이터가 없다. 그래서 지우는 비용은 다시 만드는 시간뿐이다(D-96).
+- 주소: 첫 테넌트는 기존 `id.dev.opensphere.co.kr`(신원)을 그대로 쓰고, 회사 관리 콘솔 · Workspace 주소는 PoC v0.2의 `admin.` · `workspace.`를 쓴다. DNS는 와일드카드로 이미 응답하고, 인증서는 HTTP-01이다.
+
+## 5. 경계 규칙 요약
+
+| 규칙 | 지키는 곳 |
+|---|---|
+| 어셈블리 계획에는 언제나 테넌트가 있다 | Core 계획 접수(운영) |
+| 공급자 범위 ∈ {platform, 계획의 테넌트}, `tenant-only`는 그 테넌트만, `regulated`는 platform 금지 | Core 관측 · Services 발급 함수 |
+| 어셈블리 층 패키지는 Fabric 화면에서 소비자를 만들지 않는다 | Core 계획 접수(어셈블리 경로가 켜진 설치본) · Console |
+| 배정은 `unassigned` → 테넌트 한 방향 | Services 함수 |
+| 테넌트 선언 없는 발급자 등록 · 어셈블리 계획 거절 | Core(FK · 검사) |
+| 테넌트 범위 읽기는 B-3까지 | Core 읽기 함수 |
+
+## 6. 시험 (격리 Console 경로 먼저)
+
+점검표 규칙대로 운영 전에 격리 설치본에서 **Console 경로로** 통과시킨다. 시험 스토어 · 시험 키를 쓰고, 클러스터 범위 이름은 운영과 다르게 한다.
+
+| # | 시나리오 | 기대 |
+|---|---|---|
+| E1 | 테넌트 A · B 선언 | 두 행, 슬러그 중복 거절 |
+| E2 | Samba AD를 범위 A로 만들고 B의 신원 어셈블리가 그것을 고름 | 후보에 안 보임, API로 보내도 거절 |
+| E3 | `regulated` 테넌트가 `platform` PostgreSQL을 고름 | 거절 |
+| E4 | A의 신원 어셈블리 만들기(MFA 한 번) | 발급 둘 · 생성 하나 activated, 새 Claim에 테넌트 A |
+| E5 | Keycloak 서비스 화면의 인스턴스 만들기 | 감춰짐, API는 거절 |
+| E6 | `unassigned` 인스턴스 배정 · 다시 배정 | 처음은 됨, 두 번째는 거절 |
+| E7 | A의 Keycloak 지우기 | 연결 회수 둘, B 영향 없음 |
+| E8 | 두 테넌트 Keycloak의 공개 주소 | 각자 선언 주소, 서로 다름 |
+| E9 | 테넌트 없는 어셈블리 계획(운영 모드) | 거절 |
+
+## 7. 단위 작업과 순서
+
+| 단위 | 내용 | 바뀌는 것 | 선행 |
+|---|---|---|---|
+| **U0** | 점검표에 어셈블리 열 · 테넌트 행 추가, 이 설계의 칸을 완료 조건으로 | Backbone 문서 | — |
+| **U1** | 테넌트 선언: Core 이행 `x9.declarations` · FK, API, 목록 · 만들기 · 세부 화면 | Core · Console | — |
+| **U2** | 테넌트 범위: Services 이행(인스턴스 범위, Claim 테넌트, 이행 기본값, 배정 함수), 프로필 `tenancy`, Fabric 표 · 대화 상자 | Services · Core · Console · 서명 프로필 | U1 |
+| **U3** | 계획의 테넌트: `genesis` 목적, 공급자 범위 검사, 새 인스턴스 범위 기록, 자리 `tenant` | Core · Services | U1 · U2 |
+| **U4** | 스토어: `plane: assembly`, 호스트 계약 섹션, D-124 판정기, Keycloak 새 판(`publicHost`), `assembly.identity` 정의, 순번 9(Valkey · RustFS 프로필 포함). **선행 확인:** 정의 v2로 노출 호스트를 선언 참조로 쓸 수 있는가 | 스토어 · Core 판정기 · 호스트 계약 · 패키지 | U3(판정기만은 먼저 가능) |
+| **U5** | 어셈블리 섹션 · 만들기 마법사 · 서비스 화면 안내 | Console(A2UI 호스트 양식) | U3 · U4 |
+| **U6** | 격리 E2E E1~E9(Console 경로) | 시험 장치(점검표 2-⑧의 첫 사례) | U1~U5 |
+| **U7** | 운영 반영: 이미지 · 이행(Core · Services) · `OSR_ASSEMBLY_ENABLE` · 신뢰 문맥(새 프로필) | 운영 | U6 + 소유자 "반영 승인" |
+| **U8** | 운영 이행 §4.6의 1~5 | 운영 원장 · 인스턴스 | U7 |
+
+- U1 · U2 · U3은 Backbone 자신의 기능 변경이다. 그래서 재빌드가 맞다(D-95는 패키지 설치에 재빌드를 금할 뿐이다).
+- 신뢰 문맥에 새 프로필(`provider.keycloak-store-1-0-1`, `tenancy` 선택지)을 넣을 때는 T6 도구로 이전 바인딩을 보존한다. 적재는 소유자가 터미널에서 한다.
+- Codex는 쓸 수 없으므로 구현 · 시험 · 반영을 Claude가 한다.
+
+## 8. 소유자가 정할 것
+
+1. **첫 테넌트의 이름 · 슬러그.** 예: 이름 "OpenSphere 개발", 슬러그 `opensphere-dev`. 주소는 §4.6대로 둔다.
+2. **Samba AD `main`: 배정(권고) 또는 다시 만들기.** 다시 만들면 점검표 1-5(Samba)도 채워진다. 대신 결과 미확인 생성을 다시 겪을 수 있다.
+3. **레일 순서:** HISS · Fabric · 어셈블리 · 테넌트 · Governance · Workspace(권고, 수직 흐름 순서).
+
+## 9. 이 설계가 하지 않는 것
+
+- 공급 한도의 집행(기록만 한다), 두 번째 운영 테넌트(경계 시험은 격리에서만), 셀프 가입(TQ-4).
+- 여러 테넌트가 나눠 쓰는 어셈블리(TQ-2), 테넌트 사이 협업(TQ-3).
+- tenant-core 작업자를 테넌트마다 자동으로 띄우는 것. 지금은 스크립트(`scripts/osr/tenant-core-manifests.mjs`)다. S3c1 단계 설계에서 다룬다.
+- Governance 배분과 Workspace.

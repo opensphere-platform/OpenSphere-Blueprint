@@ -3,7 +3,7 @@
 **상태:** 초안. 결정 대장(D-번호)에 반영되지 않은 명세 후보다. 구현 승인이 아니다.
 **작성:** 2026-11-17 · Claude(설계 검토 AI), 사용자 요구 반영
 **상위 기준:**
-- [테넌트·어셈블리 구성 명세](TENANT-ASSEMBLY-SPEC-v0.1.md): 어셈블리, 연결 객체, Genesis
+- [테넌트·어셈블리 구성 명세](TENANT-ASSEMBLY-SPEC-v0.2.md): 어셈블리, 연결 객체, Genesis
 - [네 면 구조](../overview/FOUR-PLANES.md) §3.1: Fabric 구성요소 전체 목록
 - [기준선 v0.2](../architecture/OPENSPHERE-LAYER-BASELINE-v0.2.md): D-5(배분 단위), D-10(Governance 대상), D-25(showback)
 - [외부 리소스 편입 규칙](EXTERNAL-RESOURCE-ADMISSION-v0.1.md): 외부 리소스를 어셈블리로 묶어 Governance 리소스로 올리는 규칙
@@ -14,7 +14,7 @@
 
 테넌트 안에서 어셈블리로 묶으면 **사원·부서·프로젝트·서비스에게 무엇을 나눠 줄 수 있는가.**
 
-- 어셈블리는 Fabric 구성요소를 하나의 목적으로 묶은 것이다.
+- 어셈블리는 Fabric 구성요소를 하나의 목적으로 묶은 것이다. 정확히는 다른 서비스의 연결을 **필수로** 받는 구성이 어셈블리이고, 필수 의존이 없는 것은 Fabric이다(D-124). 어셈블리 인스턴스는 테넌트 하나에 속한다(D-125). 이 표는 **테넌트 하나**가 고를 수 있는 목록이다. 테넌트가 여럿이면 테넌트마다 같은 표에서 고르고, 무엇을 내놓을지는 플랫폼 운영자가 테넌트마다 정한다.
 - Governance가 나눠 주는 것은 제품 설치/운영 권한 자체가 아니라, 공급 주체가 인계한 **리소스 유형·사용 권한·용량**이다. 공급 주체는 어셈블리뿐 아니라 Fabric 자체일 수 있다.
   - 예: 사원은 "Stalwart"를 받지 않는다. `mail.mailbox`(메일함 10GB)를 받는다.
 - 테넌트 관리자가 회사 관리 콘솔 구성 구역에서 어셈블리를 구성해 리소스 유형과 용량을 내놓고, 이것이 Governance에 **인계**되어야 신청·결재·할당·회수·재검토·showback이 가능하다(D-82). 테넌트는 누구에게 줄지 정하지 않고, Governance는 어떤 어셈블리가 있을지 정하지 않는다.
@@ -32,7 +32,7 @@
 | 구분 | 어셈블리 | 구성요소(Fabric) | 나눠 주는 리소스 유형 | 배분 단위 | 측정 | 기본 위험 | 상태 |
 |---|---|---|---|---|---|---|---|
 | 핵심 | **trust** | 테넌트 KMS, 내부 CA, 비밀 저장(OpenBao 등 후보) | `trust.credential` 연결·앱 자격<br>`trust.certificate` TLS 인증서<br>`trust.key` 서명·암호화 키 | 서비스·앱 | 개수 | 높음 | 제안 · 제품 미정(T-Q3) |
-| 핵심 | **identity** | Samba AD DC 또는 외부 AD, Keycloak | `identity.account` 사원 계정<br>`identity.group` 조직·그룹<br>`identity.sso-client` 앱 SSO 등록<br>`identity.service-account` 서비스·에이전트 신원 | 개인·부서·서비스 | 개수 | 중간 · 서비스 계정 높음 | 결정 D-3, D-56 |
+| 핵심 | **identity** | Keycloak(어셈블리) ← Samba AD DC(Fabric, 테넌트 범위) 또는 외부 AD | `identity.account` 사원 계정<br>`identity.group` 조직·그룹<br>`identity.sso-client` 앱 SSO 등록<br>`identity.service-account` 서비스·에이전트 신원 | 개인·부서·서비스 | 개수 | 중간 · 서비스 계정 높음 | 결정 D-3, D-56 |
 | 핵심 | **governance** | Governance, 전용 PostgreSQL | `gov.role` 역할<br>`gov.policy` 정의(정책·서비스 메뉴)<br>`gov.approval-route` 결재선 | 부서·서비스 | — | 높음 | 결정 D-19, D-57 |
 | 핵심 | **channel** | 이벤트 채널(Dapr PoC 대기), 스키마 레지스트리 | `event.topic` 이벤트 주제<br>`event.subscription` 구독 | 서비스·프로젝트 | 개수 · 보존 용량 | 중간 | 제안 · D-66, D-67 |
 | 업무 | **메일·일정·연락처** | Stalwart, PostgreSQL, OpenSearch, RustFS, identity, 공인 DNS | `mail.mailbox` 개인 메일함<br>`mail.shared-mailbox` 공유 메일함<br>`mail.alias` 별칭·그룹 주소<br>`calendar.calendar` 개인·공유 캘린더<br>`contacts.addressbook` 주소록<br>`mail.forward-rule` 외부 자동 전달 | 개인·부서 | GB · 개수 | 낮음 · 외부 전달 높음 | 결정 D-70 |

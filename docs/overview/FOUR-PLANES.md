@@ -4,6 +4,7 @@
 **작성:** 2026-11-17 · 사용자 제안(네 면 구분, Workspace = 리소스 풀) + Claude 검토 의견
 **표시:** `합의` 사용자가 동의함 · `제안` 검토 의견, 결정 전 · `미정` 정해야 함
 **페이지판:** [four-planes.html](../pages/four-planes.html)
+**2026-11-29 반영:** D-124(Fabric과 어셈블리를 필수 의존으로 가름, "어셈블리" 정식 용어)와 D-125(한 설치에 테넌트 여럿). 그림 · §3 표 · §3.4 · §3.5 · §7. 페이지판은 아직 반영 전이다.
 
 ---
 
@@ -33,17 +34,29 @@
 │   배포 지원   Argo CD · Crossplane                                (구 PSSS)
 │   공유 서비스 (구 PFSS) ─ 아래 데이터 · 신원 · 정책 집행 · 연산 · 보호·관측 묶음
 │   데이터   PostgreSQL(StackGres) · OpenSearch · Valkey · RustFS · Percona MongoDB(예비)
-│   신원     Samba AD DC · 외부 디렉터리 연결 · Keycloak · 권한 판단(OPA 대체 제안: OpenFGA)
+│   신원     Samba AD DC(테넌트 범위) · 외부 디렉터리 연결 · 권한 판단(OPA 대체 제안: OpenFGA)
 │   정책 집행 Kyverno(OPA 대체 제안)
 │   연산     KubeVirt
 │   보호·관측 백업 서비스 · 관측 서비스(Grafana · Loki · Tempo · 테넌트 게이트웨이)
-│   업무     Stalwart · Mattermost · Univer · GitLab · Odoo 엔진
+│   (엔진 공급) Keycloak · Stalwart · Mattermost · Univer · GitLab · Odoo의 이미지 · 버전 — 인스턴스는 아래 어셈블리로
 │   런타임   이벤트 채널 · Temporal · 모델 게이트웨이(LiteLLM 후보)
 │   신뢰     영역 KMS · SPIRE
+│   층 규칙  필수 의존(consumes required)이 없으면 Fabric, 있으면 어셈블리 (D-124)
+│
+│   ▼ 필수 의존을 받아 목적별로 묶음 · 어셈블리 계획
+│
+├ 어셈블리 ── 다른 서비스의 연결을 필수로 받아 하나의 업무를 하는 구성 (D-124) · 인스턴스는 테넌트 하나 소속
+│   신원 Keycloak(← PG · Samba AD) · 메일 Stalwart(← PG · OpenSearch · RustFS) · 메신저 Mattermost
+│   문서 Univer · 개발 GitLab · 업무 코어 Odoo · 공지 게시판 · tenant-portal(회사 관리 콘솔 · Workspace)
+│
+│   ▼ 조직에 배정 · 연결 · 용량 → 리소스 유형 인계 (D-82)
+│
+├ 테넌트 ── 조직 하나 + 배정된 어셈블리 · 한 플랫폼에 여럿 (D-125) · 테넌트마다 신뢰 뿌리 · 신원 · Governance
+│   테넌트 사이 연결 · Claim · 통신 없음 · 플랫폼 운영자는 테넌트를 만들고 공급 한도만 정한다
 │
 │   ▼ 사용 면을 판단해 쪼갬 · 집행은 Fabric
 │
-├ Governance ── 할당된 영역을 권한에 맞게 제어·분해
+├ Governance ── 할당된 영역을 권한에 맞게 제어·분해 · 테넌트마다 하나
 │   정의 · 할당 · 결재 · drift 회수 · 앱 승격 관문 · 사원 앱 도메인 발급
 │
 │   ▼ 할당 · 개인 · 부서 · 프로젝트 · 서비스 단위
@@ -120,9 +133,10 @@ HISS는 Fabric의 묶음이 아니다. 네 면이 **모두** 그 위에서 돈�
 |---|---|---|---|
 | Argo | 엔진(배포 지원) | **영역별 인스턴스.** 배포 결정권 자체라서 공유하면 경계가 무너진다 | AppProject, 저장소 자격, 배포 서명 키 |
 | PostgreSQL | 공유 서비스 operator | DB는 Claim마다 따로. operator는 공유하되 Secret 읽기는 거부 | DB 자격, 데이터 |
-| Keycloak | 이미지·버전 | 이미 영역별(D-63) | realm, 클라이언트, 사용자 |
+| Keycloak | 이미지·버전 | **어셈블리(D-124)** · 테넌트마다, 그 안에서 영역별(D-63) | realm, 클라이언트, 사용자 |
 | KubeVirt | operator·KVM 노드 | operator는 공유, VM은 영역 소유(D-54) | VM 디스크, 게스트 |
-| Stalwart | 엔진·버전·저장 | 사원 영역 인스턴스 | 메일함, JMAP·CalDAV 접근 권한 |
+| Stalwart | 엔진·버전 | **어셈블리(D-124)** · 테넌트의 사원 영역 인스턴스 | 메일함, JMAP·CalDAV 접근 권한 |
+| Samba AD | 이미지·버전·복제 토폴로지 | **Fabric · 언제나 테넌트 범위(D-125).** 디렉터리 내용이 그 조직의 신원 원천이다 | 도메인 · 사용자 · 그룹 |
 | ingress | HISS 컨트롤러(D-86) | 공유 가능. 영역 사이 칸막이는 Backbone이 지킨다 | 도메인 노출 조건, 사원 앱 경로 |
 | 관측 | 수집 엔진 | 지표 경로는 공유, 로그 본문 경로는 영역별 | 로그·추적 내용 |
 | KMS | 엔진 | **영역별.** 다른 모든 선을 지켜 주는 장치 | 서명·암호화·복구 키 |
@@ -138,9 +152,9 @@ HISS는 Fabric의 묶음이 아니다. 네 면이 **모두** 그 위에서 돈�
 |  | **Valkey** | Provider `valkey` | 엔진, 메모리 한도 | Claim → 키 공간·ACL 사용자 | 세션·캐시. 어셈블리 연결 유형 추가 필요(cache) | 유지 |
 |  | **RustFS** | Provider `rustfs` | 엔진, 저장 용량 | Claim → 버킷·접근 키 | 객체 저장(blob 연결), 백업 저장소 | 유지 |
 |  | **Percona MongoDB** | Provider `percona-psmdb` · `data.document.mongodb` | operator, 레플리카셋 | Claim → DB·사용자 | 현재 소비자는 없다. 예비 설치(D-78), 소비자 Claim은 Governance 승인으로 연다 | 예비 설치(합의) |
-| 신원·정책 | **Samba AD DC** | Provider `samba-ad` | DC 이미지·버전, 복제 토폴로지 | 설치 → 도메인·첫 관리자 자격(Genesis) | 사원 신원 원천(D-3). identity 핵심 어셈블리 | 유지 |
+| 신원·정책 | **Samba AD DC** | Provider `samba-ad` | DC 이미지·버전, 복제 토폴로지 | 설치 → 도메인·첫 관리자 자격(Genesis) | 사원 신원 원천(D-3). 층은 Fabric(필수 의존 없음, D-124), 인스턴스는 테넌트 범위(D-125). identity 핵심 어셈블리가 받아 쓴다 | 유지 |
 |  | **외부 디렉터리 연결** | Provider `external-directory` · `identity.directory.external` | 연결기 엔진 | 연결 → 바인드 자격·동기화 범위 | 외부 AD 모드(D-6). 쓰기 여부는 설치 선택 | 유지 |
-|  | **Keycloak** | Provider `keycloak` · `identity.iam.workspace` | 이미지·버전 | 영역별 인스턴스 → realm·클라이언트 | 사원 SSO(D-56), 고객 CIAM은 별도 인스턴스(D-63) | 유지 |
+|  | **Keycloak** | Provider `keycloak` · `identity.iam.workspace` | 이미지·버전 | 영역별 인스턴스 → realm·클라이언트 | 사원 SSO(D-56), 고객 CIAM은 별도 인스턴스(D-63). **층은 어셈블리**(PG · 디렉터리를 필수로 받음, D-124) | 유지 |
 |  | **OPA** | Provider `opa` · `identity.policy.opa` | 엔진 | 정책 번들 | 드롭 제안. 앱 권한 판단은 OpenFGA(SpiceDB와 PoC 비교), K8s admission은 Kyverno로 나눈다(§3.2) | 제안 |
 |  | **~~Apache Syncope~~** | Provider `apache-syncope` · `identity.iga.syncope` | — | — | 드롭(D-77). Governance의 SCIM 형태 프로비저닝 어댑터로 대체 | 드롭(합의) |
 | 연산 | **KubeVirt** | Provider `kubevirt` · `compute.virtualization.vm` | operator, KVM 노드, 공급 한도 | VM 생성 → 디스크·게스트 | 에이전트·개발자 자리 VM(D-51, D-54, D-55) | 유지 |
@@ -155,7 +169,7 @@ HISS는 Fabric의 묶음이 아니다. 네 면이 **모두** 그 위에서 돈�
 | 묶음 | 구성요소 |
 |---|---|
 | 배포 지원(구 PSSS) | Argo CD, Crossplane |
-| 업무 엔진 | Stalwart, Mattermost, Univer, GitLab, Odoo(업무 코어) |
+| 업무 엔진 | Stalwart, Mattermost, Univer, GitLab, Odoo(업무 코어). 엔진 공급은 Fabric 공급 면이고, 인스턴스는 필수 의존이 있으므로 **어셈블리**로 만든다(D-124) |
 | 런타임 | 이벤트 채널(Dapr PoC 대기, D-67), Temporal(D-68), 모델 게이트웨이(LiteLLM 후보, [사원 영역 AI 운영](../architecture/OPENSPHERE-AI-OPERATIONS-v0.1.md)) |
 | 신뢰 | 영역 KMS, SPIRE(테넌트 명세 trust 어셈블리). 내부 CA는 HISS(D-86) |
 
@@ -226,6 +240,35 @@ OpenSphere에 필요한 판단은 성격이 둘이다. 하나의 엔진으로 �
 **기준선·아카이브 정리:** 기준선 §3의 "PSSS: 백업·복구"와 아카이브의 "Velero 설치 = Platform Support, 백업 operator = PFS"는 둘 다 **공급 면**이다. 따라서 둘 다 Backbone 운영으로 묶이고 충돌하지 않는다. 정할 것은 계층 이름표뿐이다. 이 구조에서는 백업 엔진을 Fabric "보호·관측" 계열로 두고, Velero 설치와 백업 operator를 백업 서비스 하나로 합친다(2026-11-17 합의). Velero는 배포 지원에 두지 않는다.
 
 **확인할 점:** Velero의 파일 시스템 백업 저장소 키와 StackGres 백업 암호화를 영역 KMS 키로 분리할 수 있는지는 PoC에서 확인해야 한다. 분리할 수 없는 엔진은 애플리케이션 단계에서 암호화한 뒤 백업한다.
+
+### 3.4 Fabric과 어셈블리를 가르는 규칙 (`합의`, D-124)
+
+**규칙.** 패키지가 선언한 공급 연결(`consumes`) 가운데 **필수가 하나도 없으면 Fabric, 하나라도 있으면 어셈블리**다. 선택 연결은 층을 바꾸지 않는다. HISS(`hiss` 클래스, D-88)는 이 규칙 밖이다.
+
+| 판단 | 층 | 지금 패키지 |
+|---|---|---|
+| 다른 서비스에 필수로 기대지 않고 연결을 공급만 한다 | **Fabric** | PostgreSQL · OpenSearch · RustFS · Valkey · Samba AD |
+| 다른 서비스의 연결을 필수로 받아야 동작한다 | **어셈블리** | Keycloak(PG + Samba AD) · Stalwart(PG + OpenSearch + RustFS) · 공지 게시판(PG) · `tenant-portal`(Keycloak) |
+
+- **왜 이 규칙인가.** 소유자 판단(2026-11-29): "PG는 의존하는 모듈이 없다. 따라서 Fabric", "Stalwart는 하위에 PG · OpenSearch · RustFS를 받아야 하므로 어셈블리". 패키지가 선언한 것만 보고 정하므로 새 패키지도 사람의 해석 없이 분류된다.
+- **Samba AD는 Fabric이다.** 사원 신원의 원천이지만 의존이 없다. 신원 어셈블리(Keycloak)가 그것을 받아 쓴다.
+- **어셈블리 인스턴스는 어셈블리 계획으로만 만든다.** Fabric 서비스 화면에서 공급 슬롯 소비자를 바로 만드는 경로(Backbone PR 358, 운영 A-26)는 과도기 경로다.
+- **층과 메뉴는 다르다.** 층은 "어떻게 만들어지는가", Console 메뉴 섹션(D-89)은 "어디서 관리하는가"다. 스토어 · 레이어 분류에는 어셈블리 층을 Fabric과 Governance 사이에 둔다.
+- **용어.** "어셈블리"를 정식 용어로 쓴다. 회사 관리자가 보는 화면에는 "어셈블리 — 메일 · 신원처럼 여러 서비스를 묶어 하나의 업무를 하는 구성"이라는 한 줄 설명을 붙인다.
+
+### 3.5 멀티 테넌트에서 인스턴스 판단 (`합의`, D-125)
+
+§3의 "인스턴스에서 공유할지 나눌지"에 테넌트 축이 더해진다. 한 플랫폼에 테넌트(조직)가 여럿이므로, 인스턴스마다 **테넌트 범위**를 둔다.
+
+| 범위 | 뜻 | 쓰는 곳 |
+|---|---|---|
+| `tenant:<ID>` | 그 테넌트의 어셈블리에게만 발급 | 신원 원천(Samba AD), 어셈블리 자리 · 전용 자리로 새로 만든 인스턴스, 규제 프로파일의 모든 인스턴스 |
+| `platform` | 여러 테넌트에게 발급. 공급 결과와 자격은 Claim마다 따로 | 플랫폼 운영자가 공용으로 표시한 PostgreSQL · OpenSearch · RustFS · Valkey |
+
+- **어셈블리 인스턴스는 언제나 테넌트 하나 소속**이다. 여러 테넌트가 나눠 쓰는 어셈블리(예: Keycloak 하나에 realm 여럿)는 기본 불허(테넌트 명세 v0.2 TQ-2).
+- **테넌트 사이에는 연결 · Claim · 통신이 없다**(T-12). 같은 `platform` 인스턴스 안에서도 한 테넌트의 자격으로 다른 테넌트의 DB · 버킷 · 인덱스에 닿지 않아야 하고, 적합성 시험으로 확인한다.
+- **신뢰 뿌리 · Governance · 채널 · 감사는 테넌트마다** 따로다. 이 문서의 "영역 KMS"는 테넌트 KMS의 영역별 하위 키다.
+- **Backbone은 테넌트마다 B-3 범위만** 본다. 여러 테넌트를 함께 다루는 회사 쪽 역할은 없다(T-15).
 
 ## 4. Backbone 경계: 영역의 키가 태어나는 지점까지
 
@@ -330,12 +373,14 @@ OpenSphere에 필요한 판단은 성격이 둘이다. 하나의 엔진으로 �
 | D-78 | Percona MongoDB | 예비 설치 | 합의 |
 | D-26 후보 | 판단 엔진 5종 | OPA 드롭, OpenFGA·SpiceDB로 좁혀 PoC, admission은 Kyverno(§3.2) | 제안 |
 | 기준선 §3 | 백업 = PSSS | 실행은 Backbone, 정책·키·복구 승인은 영역(§3.3) | 제안 |
-| 신규 | — | 테넌트·어셈블리 구성 절차 | 제안([명세](../specs/TENANT-ASSEMBLY-SPEC-v0.1.md)) |
+| 신규 | — | 테넌트·어셈블리 구성 절차 | 제안([명세](../specs/TENANT-ASSEMBLY-SPEC-v0.2.md)) |
 | 신규 | — | 테넌트 내부 통신 규칙 | 제안([규칙](../specs/TENANT-COMMUNICATION-RULES-v0.1.md)) |
 | D-84 | 관리 화면 수 | 접근 지점 셋: Admin Console · 회사 관리 콘솔(구성·배분 구역) · Workspace | 합의 |
 | D-82 | 구성과 배분이 섞임(D-30) | 테넌트(회사 차원 결합, 회사 관리 콘솔 구성 구역)와 Governance(사원에게 배분)를 나누고 리소스 유형으로만 잇는다. 관리 표면 넷 | 합의 |
 | D-80 | — | 공유 구성요소 집합의 공식 명칭 = **OpenSphere Fabric**(약칭 Fabric). 대외 표기 전 상표 확인 | 합의 |
 | 신규 | — | 현장 Backbone 관리자 | 미정 |
+| D-124 | Fabric 목록에 Keycloak · 업무 엔진이 섞임, "어셈블리(가칭)" | 필수 의존 유무로 Fabric과 어셈블리를 가름(§3.4), "어셈블리" 정식 용어 | 합의 |
+| D-125(D-14 · D-83 개정) | 한 설치 = 한 회사 = 한 테넌트 | 한 설치 = 한 플랫폼, 테넌트 여럿. 인스턴스에 테넌트 범위(§3.5), 수직 단계에 테넌트 구성 | 합의 |
 
 ## 운영 화면의 공통 수용 요구사항 — 2026-11-20
 

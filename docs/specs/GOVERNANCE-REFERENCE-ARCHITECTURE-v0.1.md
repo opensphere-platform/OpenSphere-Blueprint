@@ -6,7 +6,7 @@
 **작성:** 2026-11-17 · Claude(설계 검토 AI), 사용자 질문 반영
 **질문:** 테넌트로 구성된 제품을 거버넌스로 제어하는 데 참고할 만한 표준화된 제품이 있는가?
 **상위 기준:**
-- [테넌트·어셈블리 구성 명세](TENANT-ASSEMBLY-SPEC-v0.1.md)
+- [테넌트·어셈블리 구성 명세](TENANT-ASSEMBLY-SPEC-v0.2.md)
 - [테넌트 내부 통신 규칙](TENANT-COMMUNICATION-RULES-v0.1.md)
 - [OPENSPHERE-GOVERNANCE-MIN-DESIGN-v0.1.md](../architecture/OPENSPHERE-GOVERNANCE-MIN-DESIGN-v0.1.md): §9 판단 엔진 비교, §13 G0~G4 단계
 - OpenSphere `policies/AUTHORIZATION-GOVERNANCE-TOOLS-RESEARCH-2026-11-13.md`(옛 `governance/`): 도구 조사 1.2.0
@@ -76,7 +76,8 @@
 테넌트 구조는 관계 기반 권한(Zanzibar 방식)과 잘 맞는다.
 
 ```
-tenant:example                      (회사 하나 = 테넌트 하나, D-83)
+platform:opensphere                 (설치본 하나, 테넌트 여럿, D-125)
+tenant:example                      parent: platform. 조직 하나 = 테넌트 하나
   └─ area:employee                  parent: tenant:example
        ├─ assembly:mail             parent: area:employee
        │    └─ mailbox:kim          parent: assembly:mail,  owner: user:kim
@@ -94,6 +95,8 @@ role:sales-rep  assignee: unit:sales-hq   (Governance 할당)
 | kim의 웹메일 앱이 `mailbox:kim`을 읽을 수 있는가 | 앱 owner = kim ∩ 위임 범위 ∩ 앱 가드레일(1단계: 소유자 자원만) |
 | 영업 담당이 `ledger:sales`를 볼 수 있는가 | role 할당 → 어셈블리 권한 상속 + 조건(근무 시간·위치 등 ABAC) |
 | 누가 `assembly:mail`을 관리할 수 있는가(역질의) | 재검토·감사용 |
+
+멀티 테넌트(D-125)에서도 관계 저장소 · 판단은 **테넌트마다** 따로다. `platform`은 관계 그래프의 뿌리로 그리지만, 한 테넌트의 Governance는 자기 `tenant:` 아래만 저장하고 판단한다. 테넌트를 넘는 관계(다른 테넌트의 사원 · 자원)는 거부한다(테넌트 명세 v0.2 T-12 · T-15).
 
 관계(누가 무엇에 속하는가)와 조건(언제, 어디서, 어떤 위험에서)이 섞인다. 그래서 기존 최소 설계 §9의 "요청 판단 엔진 + 관계 엔진" 조합 허용이 여기서도 유효하다.
 

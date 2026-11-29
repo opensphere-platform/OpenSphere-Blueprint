@@ -17,7 +17,7 @@ OpenSphere는 MES·그룹웨어·메일 등의 업무 데이터 환경을 구성
 - [업무 데이터 환경 · Data 거버넌스 계약](BUSINESS-DATA-ENVIRONMENT-CONTRACT-v0.1.md)
 - [Governance 최소 설계](../architecture/OPENSPHERE-GOVERNANCE-MIN-DESIGN-v0.1.md)
 - [Governance 참고 아키텍처](GOVERNANCE-REFERENCE-ARCHITECTURE-v0.1.md)
-- [테넌트·어셈블리 구성 명세](TENANT-ASSEMBLY-SPEC-v0.1.md)
+- [테넌트·어셈블리 구성 명세](TENANT-ASSEMBLY-SPEC-v0.2.md)
 
 ## 2. 기존 결정과의 관계
 

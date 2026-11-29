@@ -337,9 +337,11 @@ a{color:var(--me)}
 
 <header>
   <h1>OpenSphere 테넌트 구조</h1>
-  <p class="meta">2026-11-17 · 테넌트(회사 차원의 리소스 결합)를 만들고 유지하는 방법, 그리고 Governance(사원에게 나눠 주는 방법)와 만나는 지점 · 하단에 생성 화면과 테넌트 뷰 와이어프레임 · 결정 D-82~D-85 반영 · 근거: 테넌트·어셈블리 구성 명세 v0.1, 테넌트 내부 통신 규칙 v0.1, Governance 참고 아키텍처 v0.1</p>
+  <p class="meta">2026-11-17 · 테넌트(회사 차원의 리소스 결합)를 만들고 유지하는 방법, 그리고 Governance(사원에게 나눠 주는 방법)와 만나는 지점 · 하단에 생성 화면과 테넌트 뷰 와이어프레임 · 결정 D-82~D-85 · D-124 · D-125 반영 · 근거: 테넌트·어셈블리 구성 명세 v0.1, 테넌트 내부 통신 규칙 v0.1, Governance 참고 아키텍처 v0.1</p>
   <p class="meta"><span class="s ok">결정</span> 결정 대장에 있음 &nbsp; <span class="s pr">제안</span> 명세 초안, 결정 전 &nbsp; <span class="s tbd">미정</span> 정해야 할 것</p>
 </header>
+
+<p class="rule" role="note"><b>2026-11-29 개정 — D-124 · D-125.</b> 한 설치에 테넌트(조직)를 <b>여럿</b> 둔다. 테넌트 = 조직 하나 + 배정된 어셈블리이고, 신뢰 뿌리 · 신원 · Governance는 테넌트마다 따로다. 테넌트 사이에는 연결 · Claim · 통신이 없다. Fabric과 어셈블리는 필수 의존으로 가른다(없으면 Fabric, 있으면 어셈블리). 아래 그림의 example은 여러 테넌트 중 하나로 읽는다. 기준: <a href="../specs/TENANT-ASSEMBLY-SPEC-v0.2.html">테넌트 · 어셈블리 명세 v0.2</a> §4.0. <span class="s ok">결정 D-124 · D-125</span></p>
 
 <section class="card thesis" aria-label="핵심">
   <p class="big"><span style="color:var(--me)">테넌트</span>는 회사 차원의 리소스 결합이고, <span style="color:var(--gov)">Governance</span>는 그 결과를 사원에게 나눠 주는 방법이다. 둘은 <b>리소스 유형</b> 하나로 만난다. <span class="s ok">결정 D-82</span></p>
@@ -354,10 +356,10 @@ a{color:var(--me)}
 <!-- 한눈에 -->
 <section aria-labelledby="h-dia">
   <h2 id="h-dia">한눈에</h2>
-  <p class="lead">테넌트는 회사 하나다(D-83). 그 안의 사원 영역과 고객 영역은 교류 계층으로만 만난다. 오른쪽 세 주체는 각자 다른 것만 정한다.</p>
+  <p class="lead">테넌트는 조직 하나다(D-83, D-125). 한 설치에 여럿이고, 아래는 그중 하나다. 그 안의 사원 영역과 고객 영역은 교류 계층으로만 만난다. 오른쪽 세 주체는 각자 다른 것만 정한다.</p>
   <div class="tdia">
     <div class="tco">
-      <div class="hd"><b>테넌트 · example</b><span>회사 하나 = 테넌트 하나(D-14, D-83) · 회사의 모든 리소스가 여기 있다</span></div>
+      <div class="hd"><b>테넌트 · example</b><span>조직 하나 = 테넌트 하나 · 플랫폼에 여럿(D-125) · 그 조직의 모든 리소스가 여기 있다</span></div>
       <div class="am core trustrow"><b>trust · 회사 단위</b>테넌트 KMS(영역별 하위 키) · 내부 CA · 비밀 저장 — 신뢰의 뿌리는 회사에 하나</div>
       <div class="tbox">
         <div class="hd"><b>사원 영역</b><span>사원 신원 · 사원 채널 · Governance가 있는 영역</span></div>
@@ -428,14 +430,14 @@ a{color:var(--me)}
     <table>
       <thead><tr><th>단위</th><th>정의</th><th>경계의 뜻</th><th>예</th></tr></thead>
       <tbody>
-        <tr><td class="nm">테넌트</td><td><b>회사 하나</b>의 모든 리소스(사원 영역, 고객 영역, 업무 서비스, 외부 편입 리소스)의 결속 묶음. 신뢰의 뿌리(테넌트 KMS, 내부 CA, 첫 소유자 자격)를 가진다</td><td>어느 회사의 것인가</td><td>example(회사 하나). 한 설치 = 한 회사 = 한 테넌트</td></tr>
+        <tr><td class="nm">테넌트</td><td><b>조직 하나</b>(회사 또는 독립 조직)와 배정된 어셈블리. 그 조직의 모든 리소스(사원 영역, 고객 영역, 업무 서비스, 외부 편입 리소스)의 결속 묶음. 신뢰의 뿌리(테넌트 KMS, 내부 CA, 첫 소유자 자격)를 가진다</td><td>어느 회사의 것인가</td><td>example(조직 하나). 한 설치에 여럿(D-125)</td></tr>
         <tr><td class="nm">영역</td><td>테넌트 안의 칸막이. 영역마다 신원과 채널이 다르고 교류 계층으로만 오간다</td><td>누가 쓰는 쪽인가</td><td>사원 영역, 고객 영역</td></tr>
         <tr><td class="nm">어셈블리</td><td>영역 안에서 하나의 목적을 위해 묶인 구성요소 조합</td><td>무엇을 위해 묶였나</td><td>메일 = Stalwart + PostgreSQL + OpenSearch + AD + DNS</td></tr>
         <tr><td class="nm">연결(Link)</td><td>두 구성요소 사이의 선언된 의존. 연결 전용 신원·자격·인증서·네트워크 허용 규칙을 갖는 일급 객체</td><td>무엇과 무엇이 엮였나</td><td>Stalwart → PostgreSQL(store)</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="rule">테넌트의 기준은 <b>회사 하나</b>뿐이다(D-83). "사원 테넌트·고객 테넌트"라는 말은 쓰지 않는다. 부서·프로젝트·사원은 테넌트를 갖지 않고, Governance에게서 리소스를 할당받는다. 사원 개인이 받는 몫은 Workspace다. <span class="s ok">결정 D-83</span></p>
+  <p class="rule">테넌트의 기준은 <b>조직 하나</b>다(D-83, D-125). 한 설치에 테넌트는 여럿일 수 있고, 테넌트 사이에는 연결이 없다. "사원 테넌트·고객 테넌트"라는 말은 쓰지 않는다. 부서·프로젝트·사원은 테넌트를 갖지 않고, Governance에게서 리소스를 할당받는다. 사원 개인이 받는 몫은 Workspace다. <span class="s ok">결정 D-83</span></p>
 </section>
 
 
@@ -743,7 +745,7 @@ spiffe://&lt;tenant&gt;.tenant/&lt;area&gt;/&lt;assembly&gt;/&lt;component&gt;
   <div class="card" style="margin-bottom:12px">
     <h3 style="margin:0 0 8px">이 와이어프레임이 전제하는 해석 <span class="muted" style="font-weight:400;font-size:12.5px">— 다른 곳이 있으면 번호로 짚어 주세요</span></h3>
     <ol class="asum">
-      <li><b>테넌트의 기준은 회사 하나뿐이다.</b> 한 설치 = 한 회사 = 한 테넌트(D-14, D-83). 회사의 모든 리소스(사원 영역, 고객 영역, 업무 서비스, 외부 편입 리소스)가 그 안에 있다. 사원 영역·고객 영역은 테넌트 안의 칸막이다. 부서·프로젝트·사원은 테넌트를 갖지 않고 Governance에게서 할당받는다.</li>
+      <li><b>테넌트의 기준은 조직 하나다.</b> 한 설치에 테넌트를 여럿 둔다(D-125, D-14 개정). 회사의 모든 리소스(사원 영역, 고객 영역, 업무 서비스, 외부 편입 리소스)가 그 안에 있다. 사원 영역·고객 영역은 테넌트 안의 칸막이다. 부서·프로젝트·사원은 테넌트를 갖지 않고 Governance에게서 할당받는다.</li>
       <li><b>세 접근 지점을 차례로 지난다.</b> 플랫폼 운영자가 Admin Console에서 선언·시작(A~B) → 회사 쪽 사람이 회사 관리 콘솔 <b>구성 구역</b>에서 부트스트랩 계정으로 첫 로그인하고, 실명 소유자로 넘긴 뒤 구성·검증(C~G) → 같은 콘솔 <b>배분 구역</b>에서 리소스 유형을 인계받아 배분 시작(H) → 사원은 Workspace에서 쓴다.</li>
       <li><b>Backbone은 키를 보지 않는다.</b> 운영자 화면에는 테넌트 ID·공개 키 지문·상태만 나온다. 설치기 자격은 Genesis 끝에 폐기된다.</li>
       <li><b>핵심 어셈블리는 고정이다.</b> trust는 회사에 하나, identity·channel은 영역마다, governance는 사원 영역에 하나. 고를 수 없고 항상 만들어진다. Governance 엔진도 이때 구성요소로 들어온다.</li>
@@ -787,7 +789,7 @@ spiffe://&lt;tenant&gt;.tenant/&lt;area&gt;/&lt;assembly&gt;/&lt;component&gt;
         <div class="wf-h">새 테넌트 선언 <span class="wf-step">1 / 2</span></div>
         <div class="wf-grid2">
           <div class="wf-col">
-            <div class="wf-field"><label>테넌트 = 회사</label><div class="wf-input">예시주식회사</div><small>한 설치에 테넌트는 하나(D-83)</small></div>
+            <div class="wf-field"><label>테넌트 = 회사</label><div class="wf-input">예시주식회사</div><small>한 설치에 테넌트는 여럿(D-125). 테넌트를 만드는 것은 플랫폼 운영자</small></div>
             <div class="wf-field"><label>테넌트 ID</label><div class="wf-input">example</div></div>
             <div class="wf-field"><label>회사 도메인</label><div class="wf-input">example.co.kr</div></div>
             <div class="wf-field"><label>설치 프로파일</label>
@@ -1154,7 +1156,7 @@ spiffe://&lt;tenant&gt;.tenant/&lt;area&gt;/&lt;assembly&gt;/&lt;component&gt;
 
 <footer>
   <span>이 페이지는 명세 초안을 요약한 것이며, 결정 표시가 없는 항목은 결정 대장(D-번호)에 반영되지 않았다.</span>
-  <span>상세: <a href="../specs/TENANT-ASSEMBLY-SPEC-v0.1.html">테넌트·어셈블리 구성 명세</a> · <a href="../specs/TENANT-COMMUNICATION-RULES-v0.1.html">테넌트 내부 통신 규칙</a> · <a href="../specs/GOVERNANCE-REFERENCE-ARCHITECTURE-v0.1.html">Governance 참고 아키텍처</a> · <a href="../specs/ASSEMBLY-CATALOG-v0.1.html">어셈블리 카탈로그</a> · <a href="../specs/EXTERNAL-RESOURCE-ADMISSION-v0.1.html">외부 리소스 편입 규칙</a> · <a href="four-planes.html">네 면 구조</a> · <a href="fabric.html">Fabric 구조</a> · <a href="../overview/GLOSSARY.html">용어 대응표</a></span>
+  <span>상세: <a href="../specs/TENANT-ASSEMBLY-SPEC-v0.2.html">테넌트·어셈블리 구성 명세</a> · <a href="../specs/TENANT-COMMUNICATION-RULES-v0.1.html">테넌트 내부 통신 규칙</a> · <a href="../specs/GOVERNANCE-REFERENCE-ARCHITECTURE-v0.1.html">Governance 참고 아키텍처</a> · <a href="../specs/ASSEMBLY-CATALOG-v0.1.html">어셈블리 카탈로그</a> · <a href="../specs/EXTERNAL-RESOURCE-ADMISSION-v0.1.html">외부 리소스 편입 규칙</a> · <a href="four-planes.html">네 면 구조</a> · <a href="fabric.html">Fabric 구조</a> · <a href="../overview/GLOSSARY.html">용어 대응표</a></span>
 </footer>
 
 </div>

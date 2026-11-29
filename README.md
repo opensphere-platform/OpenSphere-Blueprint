@@ -2,7 +2,7 @@
 
 OpenSphere의 계층 구조 설계, 구조 방향, 명세 초안을 모으는 저장소다. 2026-11-17부터 OpenSphere 설계 문서의 정본 위치다. 이전 위치는 OpenSphere 저장소 `governance/architecture/`였다.
 
-문서 상태는 문서마다 다르다. **결정 대장(D-1~D-117)에 들어간 것만 결정**이고, 나머지는 초안·방향안이다. 어느 것도 구현 승인으로 읽지 않는다.
+문서 상태는 문서마다 다르다. **결정 대장(D-1~D-125)에 들어간 것만 결정**이고, 나머지는 초안·방향안이다. 어느 것도 구현 승인으로 읽지 않는다.
 
 ## 제품 목적
 
@@ -39,7 +39,7 @@ OpenSphere의 계층 구조 설계, 구조 방향, 명세 초안을 모으는 �
 |---|---|---|
 | [운영 UX · 관리 기능 수용 요구사항 v0.1](docs/specs/OPENSPHERE-OPERATIONS-UX-REQUIREMENTS-v0.1.md) | 자원 관계·실행·증거·의존성·완료 구분 우선 5개, 권한·배포·저장·복구·공통 상세 후속 5개와 수용 시험 | 소유자 요청 반영 요구사항 · 구현 미검증 |
 | [테넌트 구조 페이지](docs/pages/tenant.html) | 테넌트 생성, 유지하는 힘(연결 객체), 테넌트 안 통신, Governance로 잇는 방법을 한 화면에 | 초안 요약 |
-| [테넌트·어셈블리 구성 명세 v0.1](docs/specs/TENANT-ASSEMBLY-SPEC-v0.1.md) | 독립 제품을 하나의 목적으로 묶는 절차, Genesis, 연결 객체, 수명주기, 해체 | 초안 |
+| [테넌트·어셈블리 구성 명세 v0.2](docs/specs/TENANT-ASSEMBLY-SPEC-v0.2.md) | 플랫폼 · 층 · 테넌트(멀티 테넌트, 층 규칙), 독립 제품을 하나의 목적으로 묶는 절차, Genesis, 연결 객체, 수명주기, 해체. [v0.1](docs/specs/TENANT-ASSEMBLY-SPEC-v0.1.md)은 한 설치 = 한 테넌트 시절 기록 | D-124 · D-125 반영, 나머지 초안 |
 | [테넌트 내부 통신 규칙 v0.1](docs/specs/TENANT-COMMUNICATION-RULES-v0.1.md) | 결속·요청·이벤트·제어 네 종류의 통신 규칙, 워크로드 신원과 위임 토큰 | 초안 |
 | [어셈블리 카탈로그 v0.1](docs/specs/ASSEMBLY-CATALOG-v0.1.md) | 어셈블리 19종이 나눠 주는 Governance 리소스 유형, 리소스 유형 정의 형식, 카탈로그 등재 조건 | 초안 |
 | [어셈블리 · Fabric 협력 공급 명세 v0.8](docs/specs/ASSEMBLY-FABRIC-SUPPLY-v0.8.md) | 어셈블리가 필요를 선언하면 Fabric 서비스 켜기 · 인스턴스 · DB · 접속 자격 인도까지 한 계획으로 실행하는 절차, 구 버전 의도, 실행부 쓰기 전체의 승인 대조 웹훅, SGScript 발급과 발급 역할 권한, 자격 세대, 예약 · 점유 · 한도. v0.8: 서비스가 스스로 내는 요청(단계 묶음 · MFA 한 번 · 새 인스턴스부터 · 전용 인스턴스 · 넘겨주기 · 멈춤과 이어 만들기 · 서버가 끝까지 잇기)의 운영 실증 결과(v0.1~v0.7은 기록용) | 실증 기준선 + 운영 실증 결과(Q1~Q3 · Q11 · Q12~Q15 결정, Q9 · Q10 · Q16 결정 대기, 어셈블리 계획 단위는 아직) |
@@ -56,7 +56,7 @@ OpenSphere의 계층 구조 설계, 구조 방향, 명세 초안을 모으는 �
 
 | 문서 | 내용 |
 |---|---|
-| [계층 구조 기준선 v0.2](docs/architecture/OPENSPHERE-LAYER-BASELINE-v0.2.md) | 영역·계층 정의, 경계 불변식 B-1~B-8, **결정 대장 D-1~D-119**, 미결 O-1~O-13 |
+| [계층 구조 기준선 v0.2](docs/architecture/OPENSPHERE-LAYER-BASELINE-v0.2.md) | 영역·계층 정의, 경계 불변식 B-1~B-8, **결정 대장 D-1~D-125**, 미결 O-1~O-13 |
 | [계층 지도](docs/architecture/OPENSPHERE-LAYER-MAP.html) | 영역 × 계층 지도, 통신·통제 흐름, 제품 대장, 업무 코어 후보(화면) |
 | [계층 구조 검토 v0.1](docs/architecture/OPENSPHERE-LAYER-STRUCTURE-REVIEW-v0.1.md) | 기준선 이전의 아카이브 구조 검토 |
 | [O-2 PFSS 경계](docs/architecture/OPENSPHERE-PFSS-BOUNDARY-O2-v0.1.md) | Backbone과 Governance의 공유 서비스(구 PFSS) 제어 분리, Claim 확장, 서명 Grant |

@@ -4,7 +4,7 @@
 **작성:** 2026-11-17 · Claude(설계 검토 AI), 사용자 요구 반영
 **상위 기준:**
 - [어셈블리 카탈로그와 Governance 리소스 유형](ASSEMBLY-CATALOG-v0.1.md)
-- [테넌트·어셈블리 구성 명세](TENANT-ASSEMBLY-SPEC-v0.1.md): T-1~T-9, 연결 객체
+- [테넌트·어셈블리 구성 명세](TENANT-ASSEMBLY-SPEC-v0.2.md): T-1~T-9, 연결 객체
 - [테넌트 내부 통신 규칙](TENANT-COMMUNICATION-RULES-v0.1.md): 워크로드 신원, 위임 토큰
 - [기준선 v0.2](../architecture/OPENSPHERE-LAYER-BASELINE-v0.2.md): D-4(SCIM 형태 프로비저닝), D-20(drift), D-21(회수 시간), D-53(기록되는 웹 출구), D-73(라이선스)
 

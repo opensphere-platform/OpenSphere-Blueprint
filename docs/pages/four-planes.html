@@ -182,6 +182,8 @@ a{color:var(--me)}
   <p class="meta"><span class="s ok">합의</span> 사용자가 동의한 항목 &nbsp; <span class="s pr">제안</span> 검토 의견, 결정 전 &nbsp; <span class="s tbd">미정</span> 정해야 할 것 &nbsp; <span class="s risk">위험</span> 그대로 두면 생기는 문제</p>
 </header>
 
+<p class="rule" role="note"><b>2026-11-29 개정 — D-124 · D-125.</b> Fabric과 Governance 사이에 두 단계가 있다: <b>어셈블리</b>(다른 서비스의 연결을 필수로 받아 하나의 업무를 하는 구성 — Keycloak · Stalwart · 게시판)와 <b>테넌트 구성</b>(조직에 어셈블리를 배정). 필수 의존이 없는 것만 Fabric이다(PostgreSQL · OpenSearch · RustFS · Valkey · Samba AD). 한 설치에 테넌트는 여럿이다. 이 페이지의 그림은 개정 전 판이고, 기준은 <a href="../overview/FOUR-PLANES.html">문서판</a> §3.4 · §3.5다.</p>
+
 <section class="card thesis" aria-label="핵심">
   <p class="big">Workspace는 제품 묶음이 아니라, Governance가 Fabric에서 잘라 준 <span style="color:var(--ws)">내 몫</span>이다.</p>
   <ul>
@@ -455,7 +457,7 @@ a{color:var(--me)}
 
 <footer>
   <span>이 페이지는 방향안이며 결정 대장(D-번호)에 반영되지 않았다. 관련 설계: <a href="../architecture/OPENSPHERE-LAYER-BASELINE-v0.2.html">기준선 v0.2</a> · <a href="../architecture/OPENSPHERE-LAYER-MAP.html">계층 지도</a> · <a href="../architecture/OPENSPHERE-AGENT-IDENTITY-O4-O7-v0.1.html">에이전트 신원</a> · <a href="../architecture/OPENSPHERE-EXCHANGE-LAYER-v0.1.html">교류 계층</a> · <a href="backbone-boundary.html">Backbone 경계 제안(이전 판, 내용 모두 흡수됨)</a></span>
-  <span>이 저장소: <a href="../overview/FOUR-PLANES.html">네 면 구조(문서판)</a> · <a href="../specs/TENANT-ASSEMBLY-SPEC-v0.1.html">테넌트·어셈블리 구성 명세</a> · <a href="../specs/TENANT-COMMUNICATION-RULES-v0.1.html">테넌트 내부 통신 규칙</a> · <a href="../specs/GOVERNANCE-REFERENCE-ARCHITECTURE-v0.1.html">Governance 참고 아키텍처</a> · <a href="tenant.html">테넌트 구조(페이지)</a> · <a href="fabric.html">Fabric 구조(페이지)</a></span>
+  <span>이 저장소: <a href="../overview/FOUR-PLANES.html">네 면 구조(문서판)</a> · <a href="../specs/TENANT-ASSEMBLY-SPEC-v0.2.html">테넌트·어셈블리 구성 명세</a> · <a href="../specs/TENANT-COMMUNICATION-RULES-v0.1.html">테넌트 내부 통신 규칙</a> · <a href="../specs/GOVERNANCE-REFERENCE-ARCHITECTURE-v0.1.html">Governance 참고 아키텍처</a> · <a href="tenant.html">테넌트 구조(페이지)</a> · <a href="fabric.html">Fabric 구조(페이지)</a></span>
 </footer>
 
 </div>

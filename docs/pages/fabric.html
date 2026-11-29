@@ -231,6 +231,8 @@ a{color:var(--me)}
   <p class="meta"><span class="s ok">결정</span> 결정 대장에 있음 &nbsp; <span class="s pr">제안</span> 아직 결정 전 &nbsp; <span class="s tbd">미정</span> 정해야 할 것</p>
 </header>
 
+<p class="rule" role="note"><b>2026-11-29 개정 — D-124.</b> 필수 의존(<code>consumes</code> required)이 없는 서비스만 Fabric이다: PostgreSQL · OpenSearch · RustFS · Valkey · Samba AD. Keycloak · Stalwart · Mattermost · GitLab · Odoo처럼 다른 서비스의 연결을 필수로 받는 것은 <b>어셈블리</b>로 만들고, 인스턴스는 테넌트 하나에 속한다(D-125). 이 페이지의 목록은 개정 전 판이고, 기준은 <a href="../overview/FOUR-PLANES.html">네 면 구조</a> §3.4다.</p>
+
 <section class="card thesis" aria-label="핵심">
   <p class="big"><span style="color:var(--me)">Fabric</span>은 공급되는 모든 부품의 집합이고, <span style="color:var(--me)">공유 서비스</span>는 그 안에서 엔진들이 <b>쪼개 나눠 받는</b> 바탕 묶음이다. <span class="s pr">제안</span></p>
   <ul>
@@ -386,7 +388,7 @@ a{color:var(--me)}
 
 <footer>
   <span>제안 표시 항목(세 묶음, 네 층의 이름, 카탈로그 정의 위치)은 아직 결정 대장에 올리지 않았다.</span>
-  <span>관련: <a href="four-planes.html">네 면 구조</a> · <a href="tenant.html">테넌트 구조</a> · <a href="../overview/GLOSSARY.html">용어 대응표</a> · <a href="../specs/ASSEMBLY-CATALOG-v0.1.html">어셈블리 카탈로그</a> · <a href="../specs/TENANT-ASSEMBLY-SPEC-v0.1.html">테넌트·어셈블리 구성 명세</a></span>
+  <span>관련: <a href="four-planes.html">네 면 구조</a> · <a href="tenant.html">테넌트 구조</a> · <a href="../overview/GLOSSARY.html">용어 대응표</a> · <a href="../specs/ASSEMBLY-CATALOG-v0.1.html">어셈블리 카탈로그</a> · <a href="../specs/TENANT-ASSEMBLY-SPEC-v0.2.html">테넌트·어셈블리 구성 명세</a></span>
 </footer>
 
 </div>

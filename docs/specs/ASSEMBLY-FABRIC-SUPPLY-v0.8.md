@@ -7,7 +7,7 @@
 **작성:** 2026-11-20 · Claude(초안 · 개정) · Codex(검토) · 외부 검토 의견, 소유자 요구 반영. v0.8: 2026-11-22 · Claude(운영 실증 결과 반영), 소유자 결정 Q12~Q15
 **소유자 요구(2026-11-20):** 구 버전은 Fabric 단계에서 인스턴스를 만드는 것이 아니라, 지금 기준의 **어셈블리 단계에서 필요한 시스템을 구축하면 그 시스템의 필요에 따라 Fabric이 자동으로 협력(설치)하는 구조**였다. 그 개념과 실제 처리 절차를 지금 시점에서 정의한다.
 **상위 기준:**
-- [테넌트·어셈블리 구성 명세](TENANT-ASSEMBLY-SPEC-v0.1.md): 어셈블리, 구성요소, 연결 객체(Link), 수명주기, T-1~T-11
+- [테넌트·어셈블리 구성 명세](TENANT-ASSEMBLY-SPEC-v0.2.md): 어셈블리, 구성요소, 연결 객체(Link), 수명주기, T-1~T-11
 - [어셈블리 카탈로그](ASSEMBLY-CATALOG-v0.1.md): 어셈블리가 내놓는 리소스 유형과 용량, Governance 인계
 - [OSR v0.2](OPENSPHERE-REGISTRY-OSR-v0.2.md): 클래스(provider · engine · assembly), materializer profile, 설치본 판정, 작업 영수증
 - [O-2 PFSS 경계](../architecture/OPENSPHERE-PFSS-BOUNDARY-O2-v0.1.md): Plan → Claim → Instance → Binding, 공급과 배분의 분리, 서명 Grant
@@ -105,7 +105,7 @@
 
 ### 5.1 어셈블리 정의의 Fabric 요구
 
-[테넌트·어셈블리 명세 §5.2](TENANT-ASSEMBLY-SPEC-v0.1.md)의 `components[].claim`을 다음으로 구체화한다.
+[테넌트·어셈블리 명세 §5.2](TENANT-ASSEMBLY-SPEC-v0.2.md)의 `components[].claim`을 다음으로 구체화한다.
 
 ```yaml
 kind: AssemblyDefinition
@@ -193,6 +193,7 @@ lock:
 | `dedicated` | 이 요구만을 위한 인스턴스 `<어셈블리>-<요구>`를 ②로 만든다 |
 | `shared` | 관리자가 **공용**으로 표시한 인스턴스에서 고른다. 후보는 "등급 rank ≥ 요구 하한, 남은 발급 수 · 연결 예산 · 볼륨 여유가 충분"인 것이고, **남은 발급 수가 가장 많은 것, 같으면 인스턴스 이름 사전순**으로 고른다. 후보가 없으면 계획을 만들지 않고 "공용 인스턴스 없음"으로 멈춘다(자동으로 만들지 않는다) |
 
+- **테넌트 범위(D-125, 2026-11-29):** 어셈블리 계획에는 테넌트 ID가 잠긴다. `assembly` · `dedicated`로 새로 만드는 인스턴스는 그 테넌트 범위(`tenant:<ID>`)를 갖는다. `shared`의 후보는 같은 테넌트의 공용 인스턴스와 플랫폼 공용(`platform`) 인스턴스이고, 규제 프로파일 테넌트는 `platform`을 후보에서 뺀다. 다른 테넌트 범위의 인스턴스는 후보가 될 수 없다([테넌트 명세 v0.2](TENANT-ASSEMBLY-SPEC-v0.2.md) T-14).
 - 정의가 `allow`에 넣지 않은 자리는 고를 수 없다. 공용 인스턴스가 하나도 없으면 화면에서 `shared`를 고를 수 없게 하고 이유를 적는다.
 - 인스턴스 이름이 이미 다른 소유자의 것이면 계획 단계에서 거절한다.
 - 같은 정의 · 같은 잠금 파일 · 같은 대상 fence 값이면 같은 결과가 나와야 한다(AF-2). 시험 벡터로 고정한다.

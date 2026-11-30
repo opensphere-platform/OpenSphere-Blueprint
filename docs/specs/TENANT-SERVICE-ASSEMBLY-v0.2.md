@@ -165,5 +165,26 @@ D-124는 "필수 연결이 있으면 어셈블리"라는 제품의 성질로 층
   2. **포털 코드를 바꾼다.** 모드에 따라 `PORTAL_ADMIN_ORIGIN` · `PORTAL_WORKSPACE_ORIGIN` 중 하나를 고른다. 테넌트 ID · 세대는 호스트 참조로 받는다(F19를 `${tenant.id}` · `${tenant.generation}`으로 넓힘. Console이 계획에 넣고, Core가 어셈블리의 테넌트 의도 세대와 대조). 대상 · 보증(acr)은 모드별 프리셋 값으로 둔다.
   3. **Keycloak 소비 앱 정책:** 포털 두 모드의 `oidc-client`(`portalScope` company · workspace)를 담은 새 프로필 판과 신뢰 변경(P2 둘째 부분).
   4. **운영 렌더러 승인:** `web-app-renderer/1`(D-121과 같은 소유자 승인). 승인 전에는 운영 관문이 `StoreProductProductionRendererDenied`로 거절한다.
-  5. **등록과 순서:** 포털 어셈블리의 첫 계획은 전용 database 구성요소다. 발급자 등록(S3c1)은 그 첫 계획에 붙는다(Core 066: 어떤 구성요소든 포털 어셈블리의 첫 계획).
+  5. ~~등록과 순서: 발급자 등록은 포털 어셈블리의 첫 계획에 붙는다.~~ **고침(2026-12-01):** 아래 §9.4.
+
+### 9.4 진행(2026-12-01 오전)
+
+- **PR 390(`osr/d131-console`, CI 중):** 위 1 ~ 3을 했다.
+  - 포털 원천: `products/tenant-portal`, 발행 독립 이미지 `tenant-portal`.
+  - F19: `${tenant.id}` · `${tenant.generation}`를 더했다. 계획의 테넌트 id는 늘 Core 선언에서 채운다.
+  - OIDC 콜백 틀: `https://${tenant.address.<역할>}/<경로>`. 소비자 테넌트로 풀고, 바인딩에는 풀린 주소가 남는다.
+  - Keycloak 판에 포털 정책 둘(`portal-company` · `portal-workspace`, 대상 `opensphere-tenant`)을 넣었다.
+- **격리 실행에서 찾은 결함 → 고침:**
+  - D-132 호스트 틀이 공급받는 제품(Keycloak)의 `instance.create`를 지웠다. 그러자 서비스 어셈블리가 쓰는 생성 양식까지 사라져 계획 2(Keycloak)에서 멈췄다.
+  - 화면 읽기는 이미 그 양식을 `via: assembly`로 보내고, 서비스 화면은 버튼만 숨긴다. 그래서 틀이 동작을 남기게 고쳤다.
+- **등록 순서(결정):** tenant-core 작업자는 승인 토큰의 `azp`를 관측에 적힌 클라이언트와 대조한다. 그 클라이언트는 포털의 Company Console 클라이언트(`osr-c<청구>`)이고, 포털의 company 계획이 만든다. 그래서 관측은 company 계획 뒤에만 할 수 있다.
+  - 순서: 포털 어셈블리 database → company(둘 다 Genesis) → 관측(출처 = 신원 어셈블리의 keycloak apply 계획) → **workspace 계획이 발급자 등록을 싣는다**(`tenantAuthority: issuer`, 앞 계획 = company 계획) → S3c2 인도(expose, 앞 계획 = 등록 계획).
+  - Core 066을 운영 반영 전에 고쳤다. 등록 계획의 앞 계획은 있으면 같은 테넌트 · 같은 어셈블리의 Genesis 계획이어야 한다. 관측은 그대로 `sourcePlan`에 묶인다.
+  - 시험: 다른 어셈블리 · 묶이지 않은 앞 계획은 거절, company 뒤 등록은 세대 1로 묶임.
+  - Console은 포털 정의의 마지막 구성요소(workspace)를 만들 때 등록을 함께 싣도록 강제한다. 등록 없이 workspace를 만들면 등록을 실을 계획이 남지 않기 때문이다.
+- **다음:**
+  - H2: 운영 tenant-core 작업자. 매니페스트에 등록 전용 형태(인도 TLS 없이 Console만 8097로 들어옴)를 더하고, 배치 절차(역할 · 로그인 · `x9.worker_bindings` · Secret)를 둔다. 관측 토큰은 Console 환경에 하나만 둔다.
+  - H3: Console 관측 경로와 등록 검토 화면.
+  - H4: 첫 회사 관리자(초기 소유자) 계정. 소유자 정보를 기다린다.
+  - H5: S3c2 인도.
 

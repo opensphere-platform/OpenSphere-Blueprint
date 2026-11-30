@@ -123,5 +123,29 @@ D-124는 "필수 연결이 있으면 어셈블리"라는 제품의 성질로 층
 - 원형은 호스트의 닫힌 집합이다. 새 원형은 Backbone 판과 함께 온다.
 - 게시 관문: 원형의 생애주기 전 행을 격리 Console 경로로 통과한 제품만 기본 스토어에 오른다. 빈칸이 있는 제품은 새 설치를 막는다.
 - 이번 목표의 순서: PostgreSQL · Samba AD · Keycloak · tenant-portal 행을 먼저 채운다. OpenSearch · RustFS · Valkey는 그 뒤.
-- 구현 단위는 §9.1에 이어서 적는다(호스트 화면 조사 뒤).
+
+### 9.1 지금 구조(조사, 2026-11-30)
+
+- 설치된 제품 6개(PostgreSQL · Samba AD · Keycloak · OpenSearch · RustFS · Valkey)는 모두 `extension.json`으로 메뉴 하나와 A2UI 화면 둘(개요 · 세부 13탭)을 낸다. 지금 운영 경로는 모든 제품이 패키지 A2UI다(`app.routes.ts`의 `a2uiIn`이 먼저 잡는다).
+- 데이터와 동작은 이미 호스트가 만든다(`osr_extension.rs` `project` · `instance_values`, `fabric-instance-actions.component.ts`). 패키지가 정하는 것은 배치 · 문구 · 정적 안내뿐이다. 문제는 그 정적 안내다. 예: Samba 디렉터리 탭의 "읽지 못했습니다"는 패키지 문구이고, 호스트에는 OU 조회 원천이 없다.
+- 호스트 고유 화면도 있다: 13탭 기준 `fabric-instance.ts`(PostgreSQL 변환 `postgresModel`), `fabric-storage-instance`(OpenSearch · RustFS), 목록 화면 `fabric-postgres-page` · `fabric-samba-page` · `fabric-keycloak-page`. 다만 지금은 확장 없는 옛 설치본에만 쓰인다.
+- 스토어 관문 `require_standard_module`(`osr_store_product.rs`)이 제품에 13탭 확장을 **필수**로 요구한다(`StoreProductFabricScreensRequired`). 그래서 이것을 먼저 바꾸지 않으면 확장 없는 새 판을 게시할 수 없다.
+- 이미 서명된 번들의 `extension` 파트는 바꿀 수 없다. 그래서 "있어도 무시"로 둔다.
+- A2UI 렌더러는 스토어 목록 · 상세 · 어셈블리 화면이 함께 쓰므로 남긴다.
+
+### 9.2 구현 단위
+
+| ID | 무엇 | 합격 |
+|---|---|---|
+| D1 | **호스트 제품 메뉴:** 설치된 제품(설치본 · listing · descriptor)이 곧 Fabric 메뉴 항목이다. 주소는 `#/fabric/<제품>`. 패키지 `extension`의 메뉴는 읽지 않는다(서명 파트는 무시). Keycloak도 Fabric에 온다 | `navigation_view` 시험, 격리 Console |
+| D2 | **호스트 제품 화면(원형 공통):** 머리(제품 · 설치 판 · 새 판 · 갱신 · 내리기), 인스턴스 표(이름 · 테넌트 · 소유 · 상태 · 크기 · 만든 때 · 동작: 지우기 · 복구), 연결 표(발급한 연결 · 소비자 인스턴스 · 테넌트 · 종류 · 상태 · 회수). "인스턴스 만들기"는 필수 공급이 없는 제품에만 있다. 공급을 받는 제품은 "테넌트의 서비스 어셈블리에서 만듭니다"와 테넌트 링크를 보인다 | 실제 브라우저 1440 · 390 |
+| D3 | **테넌트 열:** 서버가 인스턴스 이름(`x9.name_tenant`)과 어셈블리 소유로 테넌트를 붙인다. 소유는 "관리자 · 어셈블리 `<이름>` · 플랫폼"으로 바로 쓴다(U8-2 해소) | 단위 시험 |
+| D4 | **세부 13탭 원형별 변환기:** operator-cr(PostgreSQL, 있음) · 상태형 엔진(PVC) · 저장소 없음(Keycloak) · 사용자 namespace 디렉터리(Samba) · 웹 앱(포털). 데이터 원천이 없는 탭은 정적 문구가 아니라 "이 원형에는 없음"으로 보인다 | 원형마다 격리 Console |
+| D5 | **빈 원천:** 공급자 쪽 연결된 소비자(인스턴스 · 테넌트), Samba 디렉터리 읽기(OU · 사용자 · 그룹, 읽기 전용), 제품 화면의 내리기(인스턴스가 있으면 이유와 함께 거절). 지운 인스턴스의 회수된 옛 연결은 기본 목록에서 숨긴다 | 각각 단위 · 격리 |
+| D6 | **경로 전환:** 호스트 화면이 먼저 잡는다. 패키지 A2UI 경로(`a2uiIn`)는 끈다 | 운영 전 격리에서 모든 제품 |
+| D7 | **스토어 관문 바꾸기:** `StoreProductFabricScreensRequired`와 `extension` 필수 조건을 없애고 벡터 · 도구(`tools/store-product.mjs`)를 고친다. 새 판은 `extension` 없이 게시한다. 이벤트 링크는 호스트 탭 집합에 묶는다 | 판정기 시험 |
+| D8 | **지우기:** D6 · D7이 운영에서 확인된 뒤 패키지 화면 코드(`render_service` · `render_detail` · `module_data` · `a2ui_screen` 등, Console `a2ui-package-page` 등)와 시험을 지운다 | — |
+| D9 | `ui` 클래스(정적 화면 번들, `ui.dummy-screens`)도 D-132에 따라 스토어에서 내린다. 설치된 것은 메뉴에서 뺀다 | — |
+
+**전체 순서(회사 로그인까지):** D1 · D2 · D3 · D6 → D7 → D4 · D5(PostgreSQL · Samba · Keycloak · 포털 먼저) → F19(테넌트 주소 참조) → P1 ~ P4(`extension` 없이) → V3 · H2 · H3 · H4 · H5 → 네 제품의 생애주기 행을 격리 Console 경로로 채움 → 순번 10 → A-34.
 

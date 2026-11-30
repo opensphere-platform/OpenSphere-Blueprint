@@ -97,3 +97,17 @@ D-124는 "필수 연결이 있으면 어셈블리"라는 제품의 성질로 층
 - v0.1 §4.8의 "S3c1 = 신원 어셈블리의 다음 계획"은 버린다(V4로 대체).
 - D-124 시대의 Console 문구("이 서비스는 다른 서비스의 연결을 받아야 하므로 테넌트의 어셈블리 계획으로 만듭니다"), 레일의 어셈블리 섹션, 어셈블리 섹션 홈(F18 인벤토리)은 V2 · V3에서 고친다.
 - 운영 Keycloak `opensphere-dev-identity`는 지우지 않는다. 새 판 갱신으로 층만 Fabric으로 돌아오고, 인스턴스는 신원 어셈블리 소유로 남는다.
+
+## 8. 진행 기록
+
+- **2026-11-30 밤:** 소유자 "Codex는 일을 할 수 없다. 모든 작업은 네가 직접 처리 한다. 하위 작업으로 sonnet 5.5를 호출". P1 ~ P4도 Claude가 맡는다.
+- **V1 · V2 · V4 · H1 구현(Backbone 브랜치 `osr/s3c-host`, PR 전):**
+  - `954878d5` Core 065.
+  - `d8c41484` 층 규칙: 제품의 `assembly` 평면은 `osr_assembly_layer_misplaced`로 거절하고, `osr_assembly_layer_required`는 없앴다.
+  - `d8c41484` 생성 경로: 공급 링크(`consumeSlots`)를 걸고 만드는 인스턴스는 서비스 어셈블리 계획으로만 만든다.
+  - `121ce1d2` Core 066: 발급자 의도의 `sourcePlan`, 등록은 포털 어셈블리의 첫 계획.
+  - 시험: 서버 전체 · clippy · Console 탐색 시험, 일회용 Core DB(운영 스키마 + 063 ~ 066)의 원장 시험 셋(`tenant-observe-genesis` · `tenant-issuer-source` · `tenant-scope`). 065 없이 돌리면 "genesis apply source refused"로 실패한다.
+- **조사(Sonnet 하위 작업) 결과로 더한 선행 조건:**
+  - `tenant-portal`은 `web-app/1` 원형이다. 운영 렌더러 목록(`productionExecutionRenderers`)에 `web-app-renderer/1`이 없어서 운영에 쓰려면 소유자 승인이 필요하다(D-121과 같은 종류). 이미지는 `scripts/step3/publication-contract.mjs` 발행 목록에 넣어야 한다.
+  - Keycloak 공개 주소(F19)는 서명된 실행 문서 안의 값이라 인스턴스마다 바꿀 수 없다. 원형에 호스트 소유 참조 `tenant.address.identity`를 더하고, 렌더러가 승인된 계획의 테넌트 값으로 채우게 한다(v0.1 §7.2 F5와 같은 방향). 렌더러 판을 올리는 것과 운영 렌더러 승인이 함께 걸린다. 이미 운영 중인 `opensphere-dev-identity`의 후속 계획(연결 떼기 · 삭제)이 새 문서로 렌더링되는지 확인해야 한다.
+

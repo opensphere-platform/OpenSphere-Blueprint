@@ -1,5 +1,7 @@
 # 공지 게시판 수직 PoC 명세 v0.3 — 패키지 시대, 격리 먼저
 
+> **2026-11-30 D-131:** 단계 순서는 HISS → Fabric → 테넌트 → 서비스 어셈블리 → Governance → Workspace다. S3c1 · S3c2는 "테넌트 포털 어셈블리"의 첫 계획 · 주소 열기다([테넌트 · 서비스 어셈블리 v0.2](TENANT-SERVICE-ASSEMBLY-v0.2.md) §5).
+
 - **상태:** **소유자 결정 D-105**(2026-11-26, "권고대로 승인" — §7 P-1~P-5). Claude · Codex 합의안. 소유자 결정: **"격리부터"**(PoC-A를 먼저). 협의 기록: Codex 메모 #153(코드 · 운영 대조, 파일:줄 근거) → Claude 검토 #155(보완 다섯 가지, 근거 셋 직접 확인: `consumes` maxItems 1 · 와일드카드 DNS · 운영 Keycloak `sslmode=require`) → Codex 동의(3번에 Traefik 우선순위 1100 보탬).
 - **v0.2와 다른 점:** v0.2(2026-11-21)의 계층 · 완료 기준 · 주소 · 입구 · 신원 원칙(정공법, Samba AD → Keycloak, 회사 관리 콘솔 · Workspace 분리, 게이트웨이 뒤 앱)은 그대로다. 바뀐 것은 **"무엇으로 만드는가"**다. 그 뒤 결정(D-92 · 94 · 95 실행 원형 · 패키지만으로 확장, D-97 A2UI, D-98 계약 v1 · 모듈 명세, D-99 다중 스토어, D-100 이벤트 · 로그, D-102 에이전트 운용, D-104 연속성)에 따라 Fabric 서비스 · 앱 · 테넌트 면 엔진을 모두 **서명된 스토어 패키지**로 만들고, 어셈블리 · Genesis는 Core의 여러 패키지 계획으로 만든다.
 - **규범:** v0.2의 규범 + [OS 통합 계약 v1](OS-INTEGRATION-CONTRACT-v1.md) · [모듈 명세](MODULE-INTEGRATION-SPECS-v0.1.md) · [중립 다중 스토어](NEUTRAL-MULTI-STORE-v0.1.md) · [어셈블리 · Fabric 공급 v0.8](ASSEMBLY-FABRIC-SUPPLY-v0.8.md) · [모듈 연속성](MODULE-CONTINUITY-v0.1.md).

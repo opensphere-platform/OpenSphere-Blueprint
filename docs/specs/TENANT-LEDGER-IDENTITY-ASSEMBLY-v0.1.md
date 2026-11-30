@@ -249,6 +249,38 @@ handover:
   - 플랫폼 공용 생성은 어느 슬러그로도 시작하면 안 된다.
 - Console의 만들기 대화 상자는 범위를 고르면 이름 앞부분(`opensphere-dev-`)을 채워 두고, 약칭만 고르게 한다.
 
+### 4.8 발급자 등록 · 인도 (S3c1 · S3c2) — 스토어 시대 설계 (2026-11-30)
+
+소유자 결정(2026-11-30): "설계대로 포털과 묶음", 첫 회사 관리자 계정은 소유자가 따로 알려 준다. 조사 기록은 Backbone `.runtime/issuer-registration-20261130/NOTE.md`(빈 곳 R1~R7).
+
+**흐름(첫 테넌트 `opensphere-dev`)**
+
+1. **S3b2(끝남, A-33):** 신원 주소 공개. 회사 realm 발급자는 `https://my.dev.opensphere.co.kr/realms/company`다.
+2. **관측:** 그 테넌트의 tenant-core 작업자가 공개 HTTPS로 발급자 JWKS를 읽고 관측을 남긴다. 출처는 신원 어셈블리의 keycloak apply 계획이다.
+3. **S3c1:** 신원 어셈블리의 다음 계획이다. `portal` 구성요소들(Company Console · Workspace, `triangles/product.tenant-portal`)을 만들고, `tenantAuthority: issuer`(관측 · 초기 소유자 · 범위)로 플랫폼 관리자 MFA 한 번에 승인한다. 자식이 끝나면 등록 세대 1이 된다.
+4. **S3c2:** 포털 주소(`admin.tenant` · `workspace.tenant`)를 연다. X7 노출에 `tenantAuthority: handover`(인도 코드 digest)를 붙인다. 실명 첫 관리자가 MFA로 다시 로그인해 인도하면 테넌트가 `active`가 된다.
+5. **S4:** 회사 로그인(사원 계정으로 Company Console · Workspace).
+
+**모듈 작업(Codex, 패키지)**
+
+| ID | 내용 | 합격 |
+|---|---|---|
+| P1 | `triangles/product.tenant-portal` 스토어 패키지(층 assembly). 두 모드 프리셋 Company Console · Workspace. 소비: Keycloak `oidc-client`(`login` 슬롯, 모드별 `portalScope`), Company는 PostgreSQL `database`(Governance). 노출: Company `admin.tenant`, Workspace `workspace.tenant`. 공개 issuer · 내부 backchannel · CA는 Claim에서 받는다 | 격리 U6 장치에서 스토어 → 설치 → 어셈블리 계획으로 두 인스턴스 Ready, `/healthz` |
+| P2 | Keycloak 패키지 새 판: `product.tenant-portal`을 승인된 소비 앱으로(모드별 client, 리디렉트는 그 테넌트의 선언 주소). 기존 운영 판에서 갱신 가능(F21 의존성 고정 주의) | 격리에서 기존 판 → 새 판 갱신 뒤 Claim 두 개 발급 · 회수 |
+| P3 | 신원 어셈블리 정의 새 판: `portal-company` · `portal-workspace` 구성요소(keycloak · database 뒤, 노출 `admin.tenant` · `workspace.tenant`). 규제 프로파일은 전용 PostgreSQL 자리 | 정의 검사 통과, 격리에서 "어셈블리 만들기"가 다음 구성요소로 포털을 낸다 |
+
+**호스트 작업(Claude)**
+
+| ID | 내용 |
+|---|---|
+| H1 | Core: 관측 출처로 같은 테넌트의 `genesis` apply 계획을 받는다(지금 `x9.observe`는 `tenantAuthority` 없는 계획만, R1) |
+| H2 | 첫 테넌트의 tenant-core 작업자 배치 스크립트(운영 반영 승인). 테넌트마다 자동으로 띄우는 것은 두 번째 테넌트 전에 한다 |
+| H3 | Console 테넌트 › 신원 탭 "발급자 등록": 관측 확인 → 검토(발급자 · JWKS 지문 · 범위 · 초기 소유자 · 포털 구성요소) → MFA. 개요 탭에 Genesis 진행(S3b → S3b2 → S3c1 → S3c2) |
+| H4 | 첫 회사 관리자 계정을 Samba AD `opensphere-dev-ad`에 만들고 `tenant-admin` · `governance-owner` 그룹에 넣는 경로(소유자가 계정 정보를 주면 정한다. 비밀번호는 소유자가 직접) |
+| H5 | S3c2 인도 화면 · 인도 코드 전달. 격리 Console 경로(U6)로 S3c1 → S3c2 → 회사 로그인 E2E, 그다음 운영 반영 |
+
+순서: P1 · P2 · P3(Codex)과 H1 · H2 · H3(Claude)을 함께 진행 → 순번 10 게시 → 격리 E2E → 운영 반영 → 소유자 MFA.
+
 ## 5. 경계 규칙 요약
 
 | 규칙 | 지키는 곳 |
@@ -331,7 +363,7 @@ handover:
 | U7 어셈블리 경로 켜기 | **운영 반영(2026-11-30 17:09 KST), 채택 107 · 108** | Core · Console에 `OSR_ASSEMBLY_ENABLE=true`만(이미지 그대로). 사전 점검: 화면 응답 37개 동일 |
 | U8 운영 이행 | **끝남(2026-11-30 17:49 ~ 18:07 KST)**, Console 화면 · 관리자 MFA 여덟 | §4.6의 2 · 3 · 4 · 4b: Samba AD `opensphere-dev-ad` → `company` 두 번 승인으로 지움 → PostgreSQL · Keycloak을 순번 9 판으로 업데이트(옛 Fabric 층 Keycloak이 어셈블리 층으로 옮겨감 — 격리에서 재현할 수 없던 단계, 통과) → 신원 어셈블리 `opensphere-dev-identity`(전용 PostgreSQL `opensphere-dev-identity-pg` + Keycloak, 디렉터리 `opensphere-dev-ad`) → Samba AD `main` 지움. 테넌트 "구성 중(Genesis)", 발급자 "등록 전". 화면 문구 · 표시 결함 셋(어셈블리 층 빈 목록 문구, 어셈블리 인스턴스의 소유 표시, 계획 초안이 먼저 뜨는 현상 — 원인 미확인) |
 | 반영 A-33 · 발급자 노출 | **운영 반영(2026-11-30 22:12 ~ 22:19 KST), 채택 109 · 110.** PR 386 · 387 · 388, Core 064 | §4.6의 5. 테넌트 › 어셈블리에 "주소 열기"(서버가 X7 노출 초안을 만들고 MFA 한 번). 운영 X7 노출 실행부와 HISS 노출 인증서(Let's Encrypt)를 새로 놓았다. 격리 Console 경로에서 찾은 것: Keycloak 26.8은 TLS SNI와 Host가 다르면 421 → X7 사설 TLS 어댑터에 Host 재작성 Middleware를 세 번째 승인 객체로(원장이 UID 기록), edge 정책은 인스턴스 표지로, Core · Console 통로는 허용만 더하는 정책으로. 결과: 신원 주소 공개(OIDC 200, 관리 경로 닫힘). 회사 realm `https://my.dev.opensphere.co.kr/realms/company`가 발급자로 응답한다(패키지의 `company-realm.json`) |
-| 다음 | 남음 | S3c1 · S3c2 발급자 등록 → S4 회사 로그인 → 공지 게시판 |
+| 다음 | 남음 | S3c1 · S3c2(§4.8: 모듈 P1~P3 Codex, 호스트 H1~H5 Claude) → S4 회사 로그인 → 공지 게시판 |
 
 ### 7.2 U4 선행 조사 결과와 세부 순서 (2026-11-30)
 

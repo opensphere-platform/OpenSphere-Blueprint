@@ -149,3 +149,21 @@ D-124는 "필수 연결이 있으면 어셈블리"라는 제품의 성질로 층
 
 **전체 순서(회사 로그인까지):** D1 · D2 · D3 · D6 → D7 → D4 · D5(PostgreSQL · Samba · Keycloak · 포털 먼저) → F19(테넌트 주소 참조) → P1 ~ P4(`extension` 없이) → V3 · H2 · H3 · H4 · H5 → 네 제품의 생애주기 행을 격리 Console 경로로 채움 → 순번 10 → A-34.
 
+### 9.3 진행(2026-12-01 새벽)
+
+- **PR 389(CI 중):**
+  - D-131: Core 065 · 066, 층 규칙 V1, 생성 경로 V2.
+  - D-132: 호스트 화면 D1 · D2, 스토어 관문 D7.
+  - 레일 V3, 테넌트 열 D3, F19.
+  - F19: 실행 문서가 `${tenant.address.identity|admin|workspace}`를 쓰고, Console 서버가 Core 선언에서 채워 계획에 넣는다. Core는 다른 테넌트를 실은 자식을 거절한다.
+- **다음 브랜치 `osr/d131-console`:**
+  - Keycloak 26.1201.0010.1: Fabric, `KC_HOSTNAME=https://${tenant.address.identity}`, 화면 없음.
+  - 정의 "Samba AD 신원 어셈블리" 26.1201.0010.1.
+  - `product.tenant-portal`(web-app, Fabric, 화면 없음) · `assembly.tenant-portal`(database → company → workspace, 노출 `admin.tenant` · `workspace.tenant`)은 Sonnet이 만들었다. 시험 키 분류 · 관문 시험 10건 통과.
+- **포털 남은 일(정확히 돌게 하려면):**
+  1. **포털 원천을 Backbone 저장소로 옮긴다.** 지금은 별도 저장소라 발행 흐름(`publication-contract.mjs`)으로 이미지를 낼 수 없다.
+  2. **포털 코드를 바꾼다.** 모드에 따라 `PORTAL_ADMIN_ORIGIN` · `PORTAL_WORKSPACE_ORIGIN` 중 하나를 고른다. 테넌트 ID · 세대는 호스트 참조로 받는다(F19를 `${tenant.id}` · `${tenant.generation}`으로 넓힘. Console이 계획에 넣고, Core가 어셈블리의 테넌트 의도 세대와 대조). 대상 · 보증(acr)은 모드별 프리셋 값으로 둔다.
+  3. **Keycloak 소비 앱 정책:** 포털 두 모드의 `oidc-client`(`portalScope` company · workspace)를 담은 새 프로필 판과 신뢰 변경(P2 둘째 부분).
+  4. **운영 렌더러 승인:** `web-app-renderer/1`(D-121과 같은 소유자 승인). 승인 전에는 운영 관문이 `StoreProductProductionRendererDenied`로 거절한다.
+  5. **등록과 순서:** 포털 어셈블리의 첫 계획은 전용 database 구성요소다. 발급자 등록(S3c1)은 그 첫 계획에 붙는다(Core 066: 어떤 구성요소든 포털 어셈블리의 첫 계획).
+

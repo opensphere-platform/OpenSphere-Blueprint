@@ -1,7 +1,7 @@
 # Microsoft Entra ID 권한 흐름 조사 v0.1 — 선언 · 수락 · 배정 · 집행 · 생애주기 · 거버넌스
 
 **날짜:** 2026-12-02
-**상태:** 조사(설계 아님) — 흐름 기준 후보. 이 문서로 바뀌는 결정은 없다. OS Govern 등록 · 소유 설계 v0.1의 입력이다.
+**상태:** 조사(설계 아님) — **흐름 기준으로 확정(D-136, 2026-12-02)**. 이 문서로 바뀌는 결정은 없다. OS Govern 등록 · 소유 설계 v0.1의 입력이다.
 **근거:** D-135(OS Govern 본체는 우리가 만드는 최소 본체, 판단 엔진은 OpenFGA, 정본은 하나, 새 행위는 기존 역할에 자동 부여하지 않음). 소유자 요청: "모듈이 권한을 선언 → 테넌트가 받아들임 → 테넌트 관리자가 배정 → 집행 → 생애주기 → 거버넌스" 전체 흐름에 **기준을 하나** 정한다. Entra ID(와 Entra ID Governance)를 그 후보로 본다. 모듈 안의 자원 · 행위 모델링은 Liferay, 판단 엔진은 OpenFGA가 보완한다.
 **작성:** Claude
 **앞선 조사:** [모듈 권한 카탈로그 표준 · 제품 검증 조사 v0.1](PERMISSION-CATALOG-STANDARDS-STUDY-v0.1.md)(이하 "표준 조사") §7 · §16, [Liferay 모듈 권한 소스 조사 v0.1](LIFERAY-MODULE-PERMISSION-STUDY-v0.1.md), [OS Govern 역할 · 권한 모델 v0.1](../specs/OS-GOVERN-ROLE-PERMISSION-MODEL-v0.1.md)(이하 "역할 모델"), [OS Govern 제공 프로파일 v0.1](../specs/OS-GOVERN-ASSEMBLY-PROFILES-v0.1.md)(이하 "제공 프로파일"), [공지 게시판 서비스 어셈블리 v0.1](../specs/NOTICE-BOARD-ASSEMBLY-v0.1.md)

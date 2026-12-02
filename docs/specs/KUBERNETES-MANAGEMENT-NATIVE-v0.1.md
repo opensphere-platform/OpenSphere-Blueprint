@@ -146,7 +146,7 @@ K1 ~ K4는 읽기뿐이라 한 번의 운영 반영으로 묶을 수 있다. K5�
 - **K1 읽기 경로:** 브라우저 `GET /console-api/k8s/<표준 경로>` → Core `/api/v1/k8s/…` → 조회부 `/read/…`(실행 모드 `k8s-reader`). 세 홉 모두 같은 차단 함수를 지나고, 위로 넘기는 경로는 검증한 조각으로 다시 조립한다. 정책 동작은 기존 조회 동작을 쓴다(새 동작을 만들면 정책 지문이 바뀐다).
 - 질의는 `limit` · `continue` · `labelSelector` · `fieldSelector` · `resourceVersion`만 넘긴다. 본문 한도는 8 MiB.
 - 우리 쪽 거절 코드: `k8s_path_invalid` · `k8s_query_invalid`(400), `k8s_path_blocked`(403), `k8s_unavailable`(503), `k8s_response_too_large` · `k8s_bad_response` · `k8s_upstream_unauthorized`(502). Kubernetes의 403 · 404 `Status`는 그대로 전달한다.
-- 조회부의 ClusterRole은 `get` · `list`만, 리소스 39개를 하나씩 적었다. `secrets` · 와일드카드 · 하위 리소스가 없음을 시험이 단언한다.
+- 조회부의 ClusterRole은 `get` · `list`만, 리소스 34개를 하나씩 적었다. `secrets` · 와일드카드 · 하위 리소스가 없음을 시험이 단언한다.
 - **K2 화면 틀:** `/hiss/k8s` 세 경로, HISS 보조 메뉴의 "Kubernetes 관리", 리소스 정의 표 10종 + 네임스페이스.
 - 확인: 뒷단 시험 전체 통과(조회 경로 시험 17개), Console 시험 102개 통과, Console 빌드 성공. **화면을 브라우저로 보지 않았고, 클러스터에 올리지 않았다.**
 

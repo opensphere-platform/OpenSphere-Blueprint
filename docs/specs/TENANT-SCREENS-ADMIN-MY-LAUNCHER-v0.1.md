@@ -1,7 +1,7 @@
 # 테넌트 화면 명세 v0.1 — 회사 관리 화면 · 개인 허브 · 공통 런처
 
 **날짜:** 2026-12-03
-**상태:** 초안. 소유자 확인 전이다. 화면의 구조와 흐름을 정하고, 구현 단위와 순서를 제안한다.
+**상태:** 초안. **§3(회사 관리 화면)과 §9(순서)는 [v0.2](TENANT-SCREENS-ADMIN-MY-LAUNCHER-v0.2.md)가 대신한다** — 소유자 지적(AI 에이전트 운영과 자원이 빠졌고 구성이 너무 단순하다)으로 메뉴 아홉을 열 묶음 · 스물여섯 메뉴로 넓혔다. §0 · §1 · §4 · §5 · §7은 그대로 쓴다.
 **근거:** D-140(사원은 `my.` 개인 허브, 테넌트 관리자는 회사 관리 화면 한 곳, Workspace는 서비스 그룹). 검토 [사원 · 테넌트 관리자 시나리오 검토 v0.1](../reviews/MY-WORKSPACE-EMPLOYEE-APP-REQUIREMENTS-REVIEW-v0.1.md) §8.2의 R-1 · R-2 · R-4 · R-9.
 **작성:** Claude
 **함께 읽는 문서:** [Entra 화면 조사](../reviews/ENTRA-ID-PERMISSION-UX-STUDY-v0.1.md) §2 · §10 · §13, [OS Govern 최소판](OS-GOVERN-MINIMUM-v0.1.md), [테넌트 서비스 어셈블리 v0.2](TENANT-SERVICE-ASSEMBLY-v0.2.md), OpenSphere 공통 UI/UX 정책 v1.0.0

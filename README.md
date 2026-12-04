@@ -40,6 +40,7 @@ OpenSphere의 계층 구조 설계, 구조 방향, 명세 초안을 모으는 �
 | [운영 UX · 관리 기능 수용 요구사항 v0.1](docs/specs/OPENSPHERE-OPERATIONS-UX-REQUIREMENTS-v0.1.md) | 자원 관계·실행·증거·의존성·완료 구분 우선 5개, 권한·배포·저장·복구·공통 상세 후속 5개와 수용 시험 | 소유자 요청 반영 요구사항 · 구현 미검증 |
 | [테넌트 구조 페이지](docs/pages/tenant.html) | 테넌트 생성, 유지하는 힘(연결 객체), 테넌트 안 통신, Governance로 잇는 방법을 한 화면에 | 초안 요약 |
 | [테넌트 원장 · 테넌트 범위 · 신원 어셈블리 설계 v0.1](docs/specs/TENANT-LEDGER-IDENTITY-ASSEMBLY-v0.1.md) | D-124 · D-125의 첫 구현 설계: 테넌트 선언, Fabric 인스턴스 테넌트 범위, 어셈블리 계획의 `genesis` 목적, 스토어 어셈블리 층 · 신원 어셈블리 정의, 화면, 운영 이행, 단위 U0~U8 | 설계안 |
+| [테넌트 서비스 namespace 설계 v0.1](docs/specs/TENANT-SERVICE-NAMESPACE-v0.1.md) | D-144: 테넌트 범위 인스턴스마다 namespace 하나(`os-<인스턴스 이름>`), 테넌트 · 서비스는 라벨로 판정. 지금 구조의 코드 근거, 경계 장치, 만들고 지우는 주체, 기존 서비스 옮기기, 구현 단위 | 결정(2026-12-04), 구현 전 |
 | [테넌트·어셈블리 구성 명세 v0.2](docs/specs/TENANT-ASSEMBLY-SPEC-v0.2.md) | 플랫폼 · 층 · 테넌트(멀티 테넌트, 층 규칙), 독립 제품을 하나의 목적으로 묶는 절차, Genesis, 연결 객체, 수명주기, 해체. [v0.1](docs/specs/TENANT-ASSEMBLY-SPEC-v0.1.md)은 한 설치 = 한 테넌트 시절 기록 | D-124 · D-125 반영, 나머지 초안 |
 | [테넌트 내부 통신 규칙 v0.1](docs/specs/TENANT-COMMUNICATION-RULES-v0.1.md) | 결속·요청·이벤트·제어 네 종류의 통신 규칙, 워크로드 신원과 위임 토큰 | 초안 |
 | [어셈블리 카탈로그 v0.1](docs/specs/ASSEMBLY-CATALOG-v0.1.md) | 어셈블리 19종이 나눠 주는 Governance 리소스 유형, 리소스 유형 정의 형식, 카탈로그 등재 조건 | 초안 |

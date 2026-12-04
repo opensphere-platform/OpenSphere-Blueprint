@@ -244,6 +244,7 @@ handover:
 | 플랫폼 공용 인스턴스 | 어느 슬러그로도 시작하지 않는 이름 | `main` |
 
 - 인스턴스 이름은 3~30자다. 그래서 슬러그는 3~14자로 둔다.
+- **namespace(D-144, 2026-12-04, 구현 전):** 테넌트 범위 인스턴스는 인스턴스마다 namespace `os-<인스턴스 이름>`을 갖는다(예: `os-opensphere-dev-identity`, `os-opensphere-dev-identity-pg`). 이름 규칙은 그대로이고 예약 슬러그(`backbone` · `hiss` · `system` · `kube` · `fabric` · `store`)가 더해진다. [테넌트 서비스 namespace 설계 v0.1](TENANT-SERVICE-NAMESPACE-v0.1.md)
 - 서비스 약칭은 닫힌 목록이다: `ad` · `pg` · `search` · `object` · `cache` · `identity` · `mail` · `board`. 목록은 패키지 프로필이 아니라 호스트 계약에 둔다.
 - 다른 슬러그의 `<슬러그>-` 앞부분이 되는 슬러그는 거절한다. 이름만 보고 테넌트가 하나로 정해져야 하기 때문이다.
 - Core 검사:

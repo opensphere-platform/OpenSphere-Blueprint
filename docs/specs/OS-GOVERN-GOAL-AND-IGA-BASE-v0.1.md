@@ -53,6 +53,7 @@ SailPoint 개념은 이름을 빌리는 데만 쓴다. 기준은 아래 능력�
 | C13 | 설명과 감사 | "이 사람이 왜 이 권한을 갖는가"를 근거 · 정책 판 · 관측 시각과 함께 | — |
 | C14 | 에이전트 · 비인간 신원 | 소유자 · 위임 · 자격 · 수명주기 · 활동 기록. D-45 ~ D-48 그대로 | Agentic Fabric |
 | C15 | 실행 중 판정 | 우리 앱과 에이전트 실행 경로에서 요청마다 허용 · 거절. 통제하지 못한 경로를 통제됐다고 표시하지 않는다 | Policy Center |
+| C16 | 비인간 신원 발견 · 책임자 지정 | 연결된 제품에서 수집한 계정 · 자격 가운데 사람이 아닌 것(서비스 계정 · 봇 · 연동 사용자 · API 키 · 개인 토큰 · 프로젝트 토큰)을 가려 분류하고, 각각에 책임자인 사람을 단다. 책임자가 없거나 떠난 것은 표시하고 정지 후보로 둔다. 만료 없는 자격 · 오래 쓰지 않은 자격을 드러낸다. 우리 플랫폼의 에이전트는 스토어로만 들어오므로(P-10) 등록부가 곧 목록이고, 이 능력은 그 밖에 흩어진 것을 찾는다 | NHI Discovery · Agentic Fabric |
 
 ### 3.1 지금 있는 것
 
@@ -63,6 +64,7 @@ SailPoint 개념은 이름을 빌리는 데만 쓴다. 기준은 아래 능력�
 | C12 | 자기 승인 금지만. 양립 불가 규칙은 없다 |
 | C1 ~ C6 · C8 · C9 · C11 | 없다. 디렉터리는 읽기만 하고, 시험의 사원 · 그룹은 시험 장치가 만들었다. GitLab은 처음 로그인할 때 계정이 생기고(D-146), 퇴사해도 앱 안 계정 · 개인 토큰 · SSH 키가 남는다 |
 | C14 | 설계(D-45 ~ D-48, 에이전트 정책)만 있다 |
+| C16 | 없다. 플랫폼 쪽 기계 자격(Claim 발급 자격 · OIDC 클라이언트 · 스토어 토큰)은 Backbone이 원장과 연결 · 자격 화면(D-114)으로 다스리고, 제품 안의 비인간 계정 · 토큰은 아무도 모으지 않는다 |
 
 ### 3.2 이미 정해진 것
 
@@ -81,7 +83,7 @@ SailPoint 개념은 이름을 빌리는 데만 쓴다. 기준은 아래 능력�
 
 | 후보 | 하는 일 | 목표에서의 자리 |
 |---|---|---|
-| **midPoint** (Evolveum, 공개 소스 IGA) | 대상 시스템(리소스) 등록, ConnId 연결기 틀, 스키마 매핑 · 계정 연결, 프로비저닝 · 대조, 역할, 승인, 정기 재검토, 직무 분리(정책 규칙) | 관리 층(C1 ~ C13)의 바탕 후보. SailPoint와 같은 부류다 |
+| **midPoint** (Evolveum, 공개 소스 IGA) | 대상 시스템(리소스) 등록, ConnId 연결기 틀, 스키마 매핑 · 계정 연결, 프로비저닝 · 대조, 역할, 승인, 정기 재검토, 직무 분리(정책 규칙) | 관리 층(C1 ~ C13 · C16)의 바탕 후보. SailPoint와 같은 부류다. C16(토큰 · 키까지 모으고 책임자를 다는 일)을 얼마나 해 주는지는 V3에서 확인한다 |
 | **OpenFGA** | 요청 순간의 관계 기반 허용 · 거절 판정 | 판정 층(C15). 계정을 만들거나 다른 제품에 써 넣는 기능이 없으므로 C1 ~ C9의 바탕이 될 수 없다 |
 | 직접 구현 | 우리 원장 위에 연결기 실행기를 만든다([Governance 최소 설계](../architecture/OPENSPHERE-GOVERNANCE-MIN-DESIGN-v0.1.md) §8 `ProvisioningAdapter`) | 가능하지만 C2 · C3 · C4 · C6 · C11 · C12를 처음부터 만들어야 한다 |
 
@@ -98,7 +100,7 @@ SailPoint 개념은 이름을 빌리는 데만 쓴다. 기준은 아래 능력�
 | 층 | 맡는 일 | 후보 |
 |---|---|---|
 | 사람 원천 | 재직 · 조직 사실 | 회사 디렉터리(AD) — D-22 · D-138 (2) |
-| 관리 층 | C1 ~ C13: 대상 등록 · 연결기 · 수집 · 연결 · 반영 · 수명주기 · 승인 · 재검토 · 직무 분리 | midPoint(검증 대상) |
+| 관리 층 | C1 ~ C13 · C16: 대상 등록 · 연결기 · 수집 · 연결 · 반영 · 수명주기 · 승인 · 재검토 · 직무 분리 · 비인간 신원 발견 | midPoint(검증 대상) |
 | 판정 층 | C15: 우리 앱과 에이전트 실행 중 판정 | OpenFGA(운영 중, D-135) |
 | 결합 | 스토어 패키지 · 테넌트 · 화면 규칙(Angular + Carbon) · 원장 · 에이전트 경계 | 우리 코드 |
 
@@ -113,6 +115,9 @@ SailPoint 개념은 이름을 빌리는 데만 쓴다. 기준은 아래 능력�
 - **현장 회수의 범위.** 초과 권한 자동 회수(D-20)를 중앙 관리 범위(C5) 안에서만 하는가.
 - **조직 경유 직무 분리 충돌.** 그룹에 들어가는 순간 생긴 충돌을 판정에서 막는가, 보고 · 재검토로 다루는가.
 - **휴직 같은 "잠시 끄기"** 를 퇴사와 어떻게 구별하는가.
+- **비인간 신원의 판별.** 제품이 계정 종류를 알려 주지 않을 때 무엇으로 사람 계정과 가르는가(디렉터리에 이어지지 않음 · 이름 규칙 · 제품의 봇 표시). 모호하면 자동으로 정하지 않고 검토로 보낸다(C4와 같은 원칙).
+- **플랫폼 기계 자격과의 관계.** Backbone이 다스리는 기계 자격(Claim 발급 자격 · OIDC 클라이언트)을 테넌트 화면에 읽기 전용으로 보여 줄 것인가. 관리 영역과 사원 영역의 분리(D-12 · D-119)는 유지한다.
+- **사원의 그림자 AI.** 사원이 브라우저로 외부 AI 서비스를 쓰는 것을 범위에 넣는가. 넣으면 웹 출구나 브라우저 쪽 관측이 필요하고 근로자 감시 규정(근로자참여법 제20조)과 닿는다. 기본은 범위 밖, 에이전트의 웹 출구 기록(D-53)만.
 
 ## 6. 검증 계획 (격리 환경, 운영 무변경)
 
@@ -120,7 +125,7 @@ SailPoint 개념은 이름을 빌리는 데만 쓴다. 기준은 아래 능력�
 |---|---|---|
 | V1 | 격리 환경에 midPoint 한 벌, 사람 원천은 시험 Samba AD | 사람 수집 · 연결 |
 | V2 | 첫 대상 **Odoo 20**(시험 설치, 수정 없음) — 기존 Odoo 연결기 또는 범용 연결기 | Odoo를 고치지 않고 C3 · C4 · C6(계정 확보 · 그룹 부여 · 회수 · 다시 읽기) |
-| V3 | 둘째 대상 **GitLab**(이미 스토어 패키지가 있음) | midPoint 본체를 고치지 않고 설정 · 연결기만으로 추가(T2). 퇴사 때 차단 · 개인 토큰 회수(C8) |
+| V3 | 둘째 대상 **GitLab**(이미 스토어 패키지가 있음) | midPoint 본체를 고치지 않고 설정 · 연결기만으로 추가(T2). 퇴사 때 차단 · 개인 토큰 회수(C8). 개인 토큰 · 프로젝트 토큰 · 봇 계정을 수집해 비인간 신원으로 가르고 책임자를 달며, 책임자가 떠난 토큰을 드러낸다(C16) |
 | V4 | 역할 하나 → 두 제품 권한(C7), 여러 근거 회수, 오래된 요청, 일부 수집 실패 | 3절의 정의대로 동작 |
 | V5 | 직무 분리 하나 · 재검토 캠페인 하나(C11 · C12) | 위반 보고 · 회수 |
 | V6 | 5절 열린 질문의 답 | 층 구조 확정안 |
@@ -138,13 +143,14 @@ V1 ~ V3 결과로 "midPoint를 바탕으로 한다 / 일부만 쓴다 / 직접 �
 | D-20 · D-21 · D-37 | 관리 층의 회수 · 재검토 규칙 |
 | D-22 · D-138 (2) | 사람 원천 |
 | D-45 ~ D-48, D-36, D-51 · D-53, D-12 · D-119 | C14 · C15 |
+| D-114 연결 · 자격 관리, Claim 원장 | 플랫폼 쪽 기계 자격. C16은 그 밖의 제품 안 비인간 신원을 다룬다 |
 
 ## 8. 소유자가 정할 것
 
 | # | 질문 | 권고 |
 |---|---|---|
 | Q1 | 1절의 목표 문장과 조건 T1 ~ T3 | 그대로 |
-| Q2 | 첫 판의 능력 범위 | C1 ~ C8 + C13(관리의 뼈대). C10 ~ C12는 둘째 판, C14 · C15는 에이전트 전략 순서를 따름 |
+| Q2 | 첫 판의 능력 범위 | C1 ~ C8 + C13 + C16(관리의 뼈대와 비인간 신원 발견). C10 ~ C12는 둘째 판, C14 · C15는 에이전트 전략 순서를 따름 |
 | Q3 | 검증 대상 | Odoo 20(첫 대상, 수정 없음) + GitLab(둘째, T2 확인) |
 | Q4 | midPoint 검증 착수 | 격리 환경에서 V1 ~ V3 먼저, 결과로 바탕 결정 |
 | Q5 | U8(주소 옮기기 12회차) 재개 순서 | 12회차는 a 단계 뒤에 멈춰 있다. 검증 준비와 병행해 U8을 끝내는 것을 권고 |
@@ -155,4 +161,5 @@ V1 ~ V3 결과로 "midPoint를 바탕으로 한다 / 일부만 쓴다 / 직접 �
 - 연결기 틀: [ConnId Connector Framework](https://docs.evolveum.com/connectors/connid/), [Connector Support](https://docs.evolveum.com/connectors/connectors/support/)
 - Odoo 연결기: [Odoo Connector (Evolveum 목록)](https://docs.evolveum.com/connectors/connectors/eu.cognitum.identityconnectors.odoo.OdooConnector/)
 - 직무 분리 · 정책 규칙: [Segregation of Duties](https://docs.evolveum.com/midpoint/reference/roles-policies/segregation-of-duties), [Policy Rules](https://docs.evolveum.com/midpoint/reference/roles-policies/policy-rules)
+- SailPoint Atlas · 비인간 신원: [Atlas](https://www.sailpoint.com/products/atlas), [Agentic Fabric](https://www.sailpoint.com/products/agentic-fabric), [Non-human identity security](https://www.sailpoint.com/solutions/security-non-human-identities)(2026-12-08 확인)
 - SailPoint 관점 문서의 출처(S1 ~ S22)는 소유자가 준 문서에 있다. 주요: [SailPoint 개발자 문서](https://developer.sailpoint.com/docs/), [Source 구성](https://documentation.sailpoint.com/saas/help/sources/config_sources.html), [Agentic Fabric](https://documentation.sailpoint.com/saas/help/agentic_fabric/index.html), [Odoo 20 외부 API](https://www.odoo.com/documentation/20.0/developer/reference/external_api.html)

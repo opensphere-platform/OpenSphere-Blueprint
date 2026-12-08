@@ -52,6 +52,7 @@ OpenSphere의 계층 구조 설계, 구조 방향, 명세 초안을 모으는 �
 | [OSR 계약 · 시험 벡터(단계 1)](docs/specs/osr/README.md) | 스키마 16개, canonical JSON · 서명 규칙, materializer profile 초안 2개, 참조 검증기와 정상 · 거절 시험 벡터 74개(`node docs/specs/osr/tools/check-vectors.mjs`) | 초안 |
 | [OS Govern 공급 주체 계약·동적 프로파일 v0.1](docs/specs/OS-GOVERN-ASSEMBLY-PROFILES-v0.1.md) | 어셈블리 초기화·공급 인계, 선언형 데이터/UI/권한 계약, 다단계 프로파일·배정 엔진, 버전·저장·회수와 수용 시험 | 소유자 요구 반영 · 상세 설계 제안 · 구현 미검증 |
 | [OS Govern 역할·권한 모델 v0.1](docs/specs/OS-GOVERN-ROLE-PERMISSION-MODEL-v0.1.md) | 세 역할 유형·네 자원 범위·불변 발행본·문맥별 배정·허용 합산·금지·판정·검증 | 명시적 설계 모델 · 운영 집행 미연결 |
+| [OS Govern의 목표와 관리 층의 바탕 v0.1](docs/specs/OS-GOVERN-GOAL-AND-IGA-BASE-v0.1.md) | 목표 · 조건 셋(대상 무수정 · 본체 무수정 · 사람과 에이전트), 능력 목록 C1 ~ C15, midPoint · OpenFGA의 자리, 격리 검증 V1 ~ V6(Odoo 20 · GitLab), D-135 (1) 재검토 | 논의안 · 결정 전 |
 | [OS Govern 업스트림 기반 개발 전략 v0.1](docs/specs/OS-GOVERN-UPSTREAM-STRATEGY-v0.1.md) | 기반 제품 재사용·확장, midPoint 우선 평가, D-4 배제 재검토, 정본·책임 경계와 선정·실증 기준 | 소유자 제시 방향 문서화 · 제품 선정 미확정 |
 | [Governance 참고 아키텍처 v0.1](docs/specs/GOVERNANCE-REFERENCE-ARCHITECTURE-v0.1.md) | 랜딩존 대응표, 부품 지도, 판단 엔진 비교 시나리오 추가 | 초안 |
 

@@ -1,5 +1,7 @@
 # OS Govern 최소판 구현 명세 v0.1
 
+> **2026-12-08 안내:** [OS Govern의 목표와 관리 층의 바탕 — 논의안 v0.1](OS-GOVERN-GOAL-AND-IGA-BASE-v0.1.md)이 목표를 다시 정하고 D-135 (1)을 다시 연다. 이 문서는 그 논의안의 결정 뒤에 다시 본다.
+
 - 상태: 구현 명세(2026-12-02). 결정 D-138에 따른다. 3절의 설계 선택과 8절의 제안 셋은 **소유자가 확인했다(2026-12-02: "제안대로 진행")**.
 - 바탕: [권한 제공 설계](OS-GOVERN-ASSIGNMENT-DESIGN-v0.1.md) §7 ~ §9, [역할 · 권한 모델 v0.1](OS-GOVERN-ROLE-PERMISSION-MODEL-v0.1.md), [Entra ID 흐름 조사](../reviews/ENTRA-ID-FLOW-STUDY-v0.1.md) §11(G1 ~ G5), D-135 · D-136.
 - 끝난 모습: 운영의 가상 회사에서 권한 제공 설계 §9의 확인 장면이 통과한다.

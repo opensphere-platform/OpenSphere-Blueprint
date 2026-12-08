@@ -656,8 +656,8 @@ role_version ───┘           │
 | 이미지 | 판 · digest | 노드 캐시 | 비고 |
 |---|---|---|---|
 | midPoint | `evolveum/midpoint:4.10.6`, 목록 `sha256:b157b436629e4a5dece7d124e6e14ed7688648749bac58415325adf60dc368e9`, amd64 `sha256:d69f62a552afd31e6963e9cd27ed795819318ee6fb89d99bd813846e83ccb69a`(압축 약 338 MiB) | **없음 — 적재 필요** | 4.10 줄의 최신 패치(2026-12-08 확인). EUPL 단독(4.10부터). 4.11.1도 나와 있으나 목표 문서의 기준선 4.10을 쓴다 |
-| PostgreSQL(midPoint · Odoo용) | midPoint 4.10이 요구하는 판(16 이상으로 예상 — 착수 때 설치 문서로 확인) | 노드에 공식 PostgreSQL 이미지 하나가 있으나 판 확인 전 | 우리 PostgreSQL 공급을 쓰면 StackGres 경로라 공용 운영자에 닿는다 → 격리에서는 네임스페이스 안 단독 PostgreSQL을 권고 |
-| Samba AD 운영자 이미지 | 우리 제공 패키지의 D-145 판 | **노드 한 대에만 있음 — 전 작업 노드 적재 필요**(또는 그 노드에 고정) | 디렉터리 도메인 입력 판이어야 `govta.test` · `govtb.test`를 줄 수 있다 |
+| PostgreSQL(midPoint · Odoo용) | `postgres:16.16`, 목록 `sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a`, amd64 `sha256:e8a7960781a4aeb21928aa4565124f0e469bd27e0bcc4321d8b9102145312f84`(압축 약 158 MiB) | 적재(9.8) | 우리 PostgreSQL 공급을 쓰면 StackGres 경로라 공용 운영자에 닿는다 → 격리에서는 네임스페이스 안 단독 PostgreSQL. midPoint 4.10이 16을 받는지는 착수 때 기동으로 확인 |
+| Samba AD 엔진 · 디렉터리 연결 작업 이미지 | 우리 제공 패키지의 D-145 판 | 있음(2026-12-04 전 작업 노드 적재, 12-08 다시 확인 — 9.8) | 디렉터리 도메인 입력 판이어야 `govta.test` · `govtb.test`를 줄 수 있다 |
 | 시험 실행 Pod | 기존 격리 장치의 탐침 이미지 | 있음(기존 장치) | Playwright 포함 여부 확인 |
 | Keycloak | 우리 Keycloak 이미지 | 있음 | V2 |
 | Odoo | `odoo:20.0-20261203`, 목록 `sha256:d6055b1c76fab523e9e441c8ce89d8392c634a18f28f604ad4b4d89c9dcff11b`, amd64 `sha256:e5237d11009d07400a451d4365ace39a6a3dec78d97a4d6ba10fa94ade893548`(압축 약 776 MiB) | **없음 — 적재 필요** | V2. 공식 이미지, 수정 없음 |
@@ -711,14 +711,25 @@ role_version ───┘           │
 
 ### 9.7 이번에 한 것과 하지 않은 것
 
-- **한 것:** 운영 클러스터를 읽기만 했다 — 작업 노드의 할당 가능 · 요청 · 실사용 자원, 노드 이미지 목록(midPoint · Odoo 없음, GitLab · Keycloak · Valkey 있음, Samba AD 운영자는 한 노드에만). 공개 레지스트리에서 midPoint · Odoo 태그와 digest를 읽었다.
-- **하지 않은 것:** 아무것도 띄우지 않았다. V1에 필요한 midPoint 이미지가 노드 캐시에 없어서다(9.3). 적재는 소유자 승인 뒤에 한다.
+- **한 것:** 운영 클러스터를 읽기만 했다 — 작업 노드의 할당 가능 · 요청 · 실사용 자원, 노드 이미지 목록(midPoint · Odoo 없음, GitLab · Keycloak · Valkey 있음). 공개 레지스트리에서 midPoint · Odoo 태그와 digest를 읽었다. (노드 상태의 이미지 목록은 노드마다 50개로 잘리므로 "없음"의 판단은 9.8의 containerd 목록으로 다시 했다.)
+- **하지 않은 것:** 아무것도 띄우지 않았다. V1에 필요한 midPoint 이미지가 노드 캐시에 없어서다(9.3). 적재는 소유자 승인 뒤에 했다(9.8).
+
+### 9.8 노드 캐시 적재 결과 (2026-12-08, 소유자 "올려")
+
+| 이미지 | 결과 |
+|---|---|
+| `docker.io/evolveum/midpoint@sha256:d69f62a552afd31e6963e9cd27ed795819318ee6fb89d99bd813846e83ccb69a`(4.10.6 amd64) | 작업 노드 7대 모두 적재, 노드마다 CRI의 정확한 digest 확인 |
+| `docker.io/library/postgres@sha256:e8a7960781a4aeb21928aa4565124f0e469bd27e0bcc4321d8b9102145312f84`(16.16 amd64) | 같음 |
+| Samba AD 엔진 · 디렉터리 연결 작업(D-145 판) | 7대 모두 이미 있음(다시 보내지 않음) |
+
+- 방식: 공식 공개 레지스트리에서 amd64 매니페스트 하나만 받아 모든 digest를 검증해 독립 OCI 보관소에 두고, 기존 오프라인 가져오기 도구(노드마다 임시 가져오기 Pod, 레지스트리 자격 없음)로 넣었다. 임시 네임스페이스는 지워졌고 정리를 확인했다. 운영 워크로드는 건드리지 않았다.
+- Odoo 이미지는 V2 착수 때 같은 방식으로 올린다(K1).
 
 ## 10. V1 착수에 필요한 소유자 결정
 
 | # | 정할 것 | 내용 | 권고 |
 |---|---|---|---|
-| K1 | **노드 캐시 적재** | V1: midPoint `4.10.6`(amd64 digest 9.3), Samba AD 운영자 D-145 판(전 작업 노드), 필요하면 PostgreSQL 공식 이미지 한 판. V2: Odoo `20.0-20261203`(amd64 digest 9.3). GitLab · Keycloak · Valkey는 이미 있음 | V1 묶음을 지금, Odoo는 V1 결과를 보고 V2 착수 때 |
+| K1 | **노드 캐시 적재** | V1: midPoint `4.10.6` · PostgreSQL `16.16` — **소유자 "올려"(2026-12-08), 적재 끝(9.8).** Samba AD D-145 판은 이미 있었음. V2: Odoo `20.0-20261203`(amd64 digest 9.3). GitLab · Keycloak · Valkey는 이미 있음 | Odoo는 V1 결과를 보고 V2 착수 때 다시 묻는다 |
 | K2 | **자원 사용** | V1 4.5 vCPU · 11 GiB, V2까지 8.5 vCPU · 20 GiB, V3 최대 14 vCPU · 35 GiB(요청 기준). U8 리허설과 같은 클러스터를 쓴다 | V1 · V2는 U8과 병행, V3 최대 구간은 U8 리허설과 겹치지 않게(D-149 (3)) |
 | K3 | **외부 연결기 배포물 반입** | Odoo 커뮤니티 연결기(Odoo 20 조합은 유지자 CI 밖), GitLab REST 연결기. 출처 · 체크섬 · `LICENSE`를 기록하고 격리에서만 쓴다 | 반입 허용(격리 한정). 운영 채택은 스토어 패키지(T2)로 따로 |
 

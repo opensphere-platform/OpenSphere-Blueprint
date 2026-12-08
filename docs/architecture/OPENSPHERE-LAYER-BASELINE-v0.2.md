@@ -158,7 +158,7 @@ OS Govern의 목표는 제품마다 다른 사용자 관리(계정 · 그룹 · 
 
 - 엔진과 데이터는 **사원 영역**에 둔다(D-19).
 - Backbone이 멈춰도 사원의 신청, 결재, 회수는 계속 동작해야 한다.
-- 구체적인 배치(네임스페이스, DB 프로필)는 미결 O-1.
+- DB는 전용 PostgreSQL이다(D-57). 네임스페이스 배치는 미결 O-1.
 
 ### 5.4 판정과 반영
 
@@ -180,7 +180,7 @@ OS Govern의 목표는 제품마다 다른 사용자 관리(계정 · 그룹 · 
 
 > 관리 층의 능력 목록 · 바탕 후보 · 검증 계획은 [OS Govern의 목표와 층 구조](../specs/OS-GOVERN-GOAL-AND-IGA-BASE-v0.1.md)를 따른다. 아래는 반영 방식의 계약이다.
 
-- **스키마:** SCIM 2.0을 따른다.
+- **스키마:** 내부 공통 표현은 SCIM 2.0을 따른다. 제품별 권한 의미 · 지원 행위 · 판 올림과 테넌트 재수락은 연동 프로파일 계약에 둔다.
   - User + EnterpriseUser 확장(employeeNumber, department, manager)
   - Group
   - OpenSphere 확장: entitlement, unit(개인/부서/팀/프로젝트/서비스), quota, validUntil, approvalRef
@@ -191,11 +191,12 @@ OS Govern의 목표는 제품마다 다른 사용자 관리(계정 · 그룹 · 
 
 | 유형 | 연동 방식 | 프로비저닝 |
 |---|---|---|
-| A. 디렉터리 직접 사용 | LDAP/Kerberos | 불필요. AD 그룹만 맞춘다 |
+| A. 디렉터리 직접 사용 | LDAP/Kerberos | 불필요. AD 그룹만 맞춘다(전용 OU 쓰기 모드). 읽기 전용 모드에서 앱별 투영 경로가 없으면 미지원으로 표시한다 |
 | B. SSO 연동 웹 앱 | OIDC/SAML | **필요.** JIT만으로는 퇴사·사전 권한 문제가 생긴다 |
 | C. 앱 자체 계정·역할 | PG role, S3 IAM, ACL, 앱 API | **필요** |
 
-- **SSO 중계:** AD를 읽기 전용으로 federation하는 SSO 중계자를 둔다. 기존 설계는 Keycloak이다. 이 중계자는 원천이 되지 않는다. 제품 선정은 미결 O-3.
+- **SSO 중계:** AD를 읽기 전용으로 federation하는 SSO 중계자를 둔다. 기존 설계는 Keycloak이다. 이 중계자는 원천이 되지 않는다. 제품은 Keycloak으로 정했다(D-56).
+- **회수 규칙:** 자동 회수는 완전히 관측한 중앙 관리 관계의 초과분만 하고, 부족은 보고한다(D-20). 관리 소유권은 대상 인스턴스 · 계정 · 권한 관계마다 기록한다([목표와 층 구조](../specs/OS-GOVERN-GOAL-AND-IGA-BASE-v0.1.md) §5.1).
 - **관리 층의 바탕:** midPoint를 우선 검증한다(소유자의 [업스트림 기반 개발 전략](../specs/OS-GOVERN-UPSTREAM-STRATEGY-v0.1.md), [목표와 층 구조](../specs/OS-GOVERN-GOAL-AND-IGA-BASE-v0.1.md) §6). Syncope는 쓰지 않는다(D-77).
 
 ## 7. 사원 영역 에이전트 (D-12, D-15, D-16, D-29)

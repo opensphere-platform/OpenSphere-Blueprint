@@ -1,0 +1,726 @@
+# OS Govern 격리 검증 준비 v0.1
+
+- 날짜: 2026-12-08.
+- 상태: **설계자 준비물.** [OS Govern의 목표와 층 구조 v0.1](OS-GOVERN-GOAL-AND-IGA-BASE-v0.1.md)(이하 "목표 문서") 8.2절의 "지금 쓴다" 항목과 8.3절 1단계를 채운다. 결정 D-149(첫 납품 C1 ~ C9 · C13 · C16 + 직접 배정 최소 승인, midPoint 우선 격리 검증)를 따른다. 구현 확정이 아니다. 바탕 결정 뒤에 확정할 것(목표 문서 8.2의 오른쪽 열)은 쓰지 않는다.
+- 바탕:
+  - 목표 문서 3절(C1 ~ C16), 5.1절(규칙), 6절(V1 ~ V6), 8절(구현 준비), 9절(D-149).
+  - [계층 구조 기준선 v0.2](../architecture/OPENSPHERE-LAYER-BASELINE-v0.2.md)의 D-149 · D-135 · D-136 · D-21.
+  - [Governance 최소 설계 v0.1](../architecture/OPENSPHERE-GOVERNANCE-MIN-DESIGN-v0.1.md) §5(원장 논리 객체) · §8(어댑터 계약) · §11(실패와 재개).
+  - [OS Govern 최소판 명세](OS-GOVERN-MINIMUM-v0.1.md)와 운영 A-36의 실제 원장(`os_govern` 스키마).
+  - [업무 데이터 환경 계약](BUSINESS-DATA-ENVIRONMENT-CONTRACT-v0.1.md) §3 ~ §5(BD-E1 ~ BD-E8).
+  - [제공 프로파일](OS-GOVERN-ASSEMBLY-PROFILES-v0.1.md) §7 · §8, [회사 관리 화면 명세](TENANT-SCREENS-ADMIN-MY-LAUNCHER-v0.2.md) §12.
+- 부속: [시험 데이터 v0.1](OS-GOVERN-VERIFICATION-FIXTURE-v0.1.yaml) — 2절의 기계 판독용 사본.
+- 지킬 것: 모든 사람 · 계정 · 조직 · 도메인은 **합성**이다. 실제 계정, 내부 호스트 이름, 비밀값을 쓰지 않는다. 도메인은 예약된 `.test`를 쓴다. 비밀번호 · 토큰은 시험 장치가 실행 중에 만들어 격리 비밀 저장소에만 두고, 문서 · 증거 · 로그에는 참조 이름과 자격 ID만 남긴다.
+
+## 0. 이 문서가 채우는 것
+
+| # | 준비물 | 절 | 쓰이는 검증 |
+|---|---|---|---|
+| 1 | 대표 업무별 허용 · 거부 표 | 1 | V1 전(대표 한 건) · V2 · V3 전(설치본별) |
+| 2 | 시험 데이터(테넌트 둘 · 계정 · 그룹 셋 종류 · 비인간 신원) | 2, 부속 | V1 ~ V4 |
+| 3 | 연결기별 필요 권한 | 3 | V1 ~ V3 |
+| 4 | 관측 · 회수 증거 양식 | 4 | V1 ~ V6 |
+| 5 | D-21 측정 방법 | 5 | V2 · V3(반복 측정) |
+| 6 | 연동 프로파일 계약 초안(제공 프로파일과 분리) | 6 | V2 · V3(T2) |
+| 7 | 원장 연결 보강(기존 객체 재사용, 대응표) | 7 | V4 · V6 최소 구현의 전제 |
+| 8 | 화면 · API 역할 | 8 | V6 |
+| 9 | V1 격리 환경 구성안 · 자원 · 이미지 | 9 | V1(이어서 V2 · V3) |
+| — | V1 착수에 필요한 소유자 결정 | 10 | — |
+
+## 1. 대표 업무별 허용 · 거부 표
+
+### 1.1 읽는 법
+
+- **기대값:** `허용` · `거절` · `미관측`(조회 권한이 없어 보지 못함을 그렇게 표시해야 함) · `미지원`(프로파일에 지원 밖으로 표시돼야 함).
+- **확인 경로:** `화면`(제품 웹 화면, 실제 브라우저) · `API`(제품이 지원하는 직접 API를 **시험 사용자 본인의 자격**으로) · `관리 읽기`(연결기 자격으로 제품을 다시 읽음). 허용 · 거절은 언제나 `화면`과 `API` 둘 다에서 본다(목표 문서 C6, BD-E2). `관리 읽기`만으로는 합격하지 않는다.
+- **근거:** `직접`(사람에게 준 배정) · `조직`(인사 · 조직 그룹을 통한 배정) · `배분`(배분 그룹) · `상속`(제품 안의 상위 그룹 · 회사 구조) · `현장`(제품 관리자가 직접 준 앱 자체 관계, C5에서 현장 소유).
+- 주체 이름은 2절의 합성 ID다. `ta-`는 테넌트 A, `tb-`는 테넌트 B.
+- **회수 뒤 기대값**은 "같은 주체 · 같은 경로를 회수 확정 뒤 다시 시도한 결과"다.
+
+### 1.2 게시판 (판정 층 — OpenFGA, 이미 운영 최소판)
+
+대상 제품 하나로 다뤄 V4의 "기록 하나가 세 곳을 회수"를 확인하는 데 쓴다. 역할은 최소판의 셋(독자 · 작성자 · 관리자)이다.
+
+| ID | 주체 | 업무 | 근거 | 기대값 | 경로 | 회수 뒤 |
+|---|---|---|---|---|---|---|
+| B-1 | `ta-fin01` | 테넌트 A 게시판 글 목록 읽기 | 조직(`org-all` → 독자) | 허용 | 화면 · API | 회사 전체 그룹에서 빼면 거절 |
+| B-2 | `ta-fin01` | 글쓰기 | 조직(`org-fin` → 작성자) | 허용 | 화면 · API | 팀 그룹 배정 회수 → 거절, 읽기는 B-1 근거로 허용 유지 |
+| B-3 | `ta-fin02` | 글쓰기 | 독자만 | 거절 | 화면 · API | — |
+| B-4 | `ta-fin01` | 다른 사람 글 지우기 | 없음 | 거절 | API(객체 ID 직접) | — |
+| B-5 | `ta-lead01` | 다른 사람 글 지우기 | 직접(관리자, 높은 위험, 기한 있음) | 허용 | 화면 · API | 만료 시각이 지나면 거절 |
+| B-6 | `ta-fin01` | 테넌트 B 게시판 읽기(같은 이름의 게시판 · 사용자) | 없음 | 거절 | API | — |
+
+### 1.3 Odoo 20 Community (반영형 — 대상 제품 무수정)
+
+대표 업무: **A법인 전표 조회 허용 · B법인 거절.** Odoo에서는 그룹의 암시 소속, 모델 접근권, 회사별 레코드 규칙이 함께 효력을 만든다(화면 명세 §12.3). 그래서 "회계 조회" 역할 하나가 Odoo에는 **그룹 + 허용 회사 목록** 두 가지로 반영된다. 그룹 XML ID는 Odoo 20 설치본에서 실제로 읽어 고정한다(19부터 권한 묶음 구조가 바뀌었으므로 아래 이름은 후보다 — V2 착수 때 대응표 확인).
+
+| ID | 주체 | 업무 | 근거 | Odoo 쪽 반영(후보) | 기대값 | 경로 | 회수 뒤 |
+|---|---|---|---|---|---|---|---|
+| O-1 | `ta-fin01` | A법인 전표 목록 · 단건 열기 | 배분(`alloc-corpA-acct-read`) | 계정 확보, 그룹 `account.group_account_readonly`, 허용 회사 = {A법인} | 허용 | 화면 · API(`account.move` 검색 · 읽기) | 거절(계정은 남고 그룹 · 회사만 회수되면 메뉴 진입 거절) |
+| O-2 | `ta-fin01` | B법인 전표 단건 열기(ID 직접) | 없음 | — | 거절 | API(ID 지정 읽기) · 화면(URL 직접) | — |
+| O-3 | `ta-fin01` | B법인 포함 검색 · 합계(`read_group`) · 내보내기 | 없음 | — | 거절 또는 A법인 행만 | API · 화면 | — |
+| O-4 | `ta-fin01` | A법인 전표 게시(`action_post`) | 조회 역할만 | — | 거절 | API | — |
+| O-5 | `ta-fin03` | A법인 전표 게시 | 직접(회계 담당, 보통 위험) | 그룹 `account.group_account_invoice` 이상, 허용 회사 = {A법인} | 허용 | 화면 · API | 거절 |
+| O-6 | `ta-fin02` | A법인 전표 조회 | 조직(`org-fin` → 회계 조회) + 직접(같은 역할) | 같은 그룹 · 회사 | 허용 | 화면 · API | 조직 근거만 거두면 **허용 유지**(직접 근거), 둘 다 거두면 거절 |
+| O-7 | `ta-mover01` | 이동 뒤 A법인 전표 조회 | 옛 조직 근거만 | 이동 전: 회계 조회 | 이동 뒤 거절 | 화면 · API | — (직접 배정이 있었다면 허용 유지 + 재검토 대상) |
+| O-8 | `ta-sales01` | 판매 메뉴(현장 관리 관계) | 현장 | 앱 관리자가 Odoo에서 직접 준 그룹 | 허용 | 화면 | OS Govern이 덮어쓰지 않는다(C5) |
+| O-9 | `ta-leaver-NNN` | 로그인 · API 호출 | 퇴사 | 계정 끄기(`active = false`) | 퇴사 뒤 거절 | 화면 · API | 5절 측정 |
+| O-10 | `ta-int-payroll`(연동 사용자) | 직원 목록 읽기 | 등록된 외부 비인간 신원(②) | API 키(원문 수집 안 함) | 허용 | API | 책임자 이탈 시 정지 후보 |
+
+지원 확인이 필요한 범위(V2에서 정하고 못 하면 `미지원`으로 프로파일에 표시):
+
+- 관리자가 다른 사용자의 API 키 목록(이름 · 만료 · 마지막 사용, 원문 아님)을 읽고 폐기할 수 있는가. 못 하면 C16의 Odoo 자격은 `미관측`.
+- Odoo 자체 웹 세션이 계정 끄기 뒤 다음 요청에서 끊기는가. 안 끊기면 "확인하지 못한 경로"로 따로 적는다.
+
+### 1.4 GitLab (반영형 — 스토어 패키지 설치본)
+
+대표 업무: **A프로젝트 읽기 허용 · B프로젝트 거절.** 구조는 `eng` 그룹 아래 `eng/alpha`(A프로젝트) · `eng/beta`(B프로젝트), 하위 그룹 `eng/platform` 아래 `eng/platform/gamma`(상속 시험).
+
+| ID | 주체 | 업무 | 근거 | GitLab 쪽 반영 | 기대값 | 경로 | 회수 뒤 |
+|---|---|---|---|---|---|---|---|
+| G-1 | `ta-dev01` | `eng/alpha` 저장소 읽기 · clone | 배분(`alloc-projA-dev`) | 프로젝트 구성원 Reporter | 허용 | 화면 · API · git(HTTPS) | 거절 |
+| G-2 | `ta-dev01` | `eng/beta` 읽기 | 없음 | — | 거절(404) | API(프로젝트 ID 직접) · git | — |
+| G-3 | `ta-dev01` | `eng/alpha` 기본 브랜치에 push | Reporter만 | — | 거절 | git | — |
+| G-4 | `ta-dev02` | `eng/alpha` push | 직접(개발자) | Developer | 허용 | git · API | 거절 |
+| G-5 | `ta-dev03` | `eng/platform/gamma` 읽기 | 상속(`eng` 그룹 구성원) + 직접(gamma 프로젝트) | `eng` Reporter + gamma Developer | 허용 | API(`members/all`로 근거 확인) | 직접 배정 회수 뒤에도 **상속으로 읽기 허용**(유효 접근으로 확인, V3), 쓰기는 거절 |
+| G-6 | `ta-leaver-NNN` | 웹 로그인 · API(개인 토큰) · git over SSH | 퇴사 | 사용자 차단, 개인 토큰 폐기, SSH 키 삭제 | 퇴사 뒤 모두 거절 | 화면 · API · git(SSH) | 5절 측정, 경로마다 거절 시각 |
+| G-7 | 프로젝트 봇(`eng/alpha` 프로젝트 토큰, 만든 사람 `ta-lead01`) | 저장소 읽기 | 등록된 외부 비인간 신원(②), 책임자 `ta-lead01` | 프로젝트 액세스 토큰 | 허용 | API | `ta-lead01` 퇴사 시 **봇은 일괄 폐기하지 않는다** → 책임자 공석 표시 · 승계 · 정지 검토 |
+| G-8 | `ta-old-bot`(등록부에 없음) | 아무 작업 | 미확인(③) | — | 정지 후보로 검토 | 관리 읽기 | — |
+| G-9 | 에이전트 `agt-ta-0001`의 서비스 계정 | `eng/alpha` 이슈 쓰기 | 에이전트 투영(①), 위임 `dlg-ta-0001` | 서비스 계정 + 범위가 묶인 토큰 | 위임 유효 때 허용 | API | 위임 종료 뒤 같은 토큰 · 프로젝트 · 행위 거절(V4, D-46 · D-48) |
+| G-10 | 연결기 자격을 group owner 수준으로 낮춘 회차 | 개인 토큰 목록 수집 | — | — | **미관측**("없음"이 아님) | 관리 읽기 | — |
+
+### 1.5 비인간 신원 · 자격 판별(C16)
+
+| ID | 대상 | 판별 기대값 | 처리 |
+|---|---|---|---|
+| N-1 | `agt-ta-0001`의 GitLab 서비스 계정 | ① 우리 에이전트의 투영(에이전트 등록부와 `agent_id`로 대조) | 위임 상실 시 차단, 책임자 이탈 시 정지 · 승계(D-46 · D-48) |
+| N-2 | `eng/alpha` 프로젝트 봇 | ② 등록된 외부 비인간 신원 | 책임자(`ta-lead01`) 지정, 만료 없는 토큰이면 드러냄 |
+| N-3 | Odoo `ta-int-payroll` | ② | 책임자(`ta-hr01`) 지정 |
+| N-4 | GitLab `ta-old-bot` | ③ 미확인 | 정지 후보로 검토(자동 정지 안 함) |
+| N-5 | `ta-dev01`의 개인 토큰 · SSH 키 | 사람의 자격(비인간 신원 아님) | 그 사람의 퇴사로 회수(C8) |
+| N-6 | 이름이 봇처럼 보이지만 디렉터리 사람에 이어지는 계정(`ta-build`) | 모호 | 자동으로 정하지 않고 검토(목표 문서 5.2) |
+
+### 1.6 테넌트 사이 (V1)
+
+두 테넌트에 **같은 이름**의 사용자(`fin01`) · 조직 그룹(`org-fin`) · GitLab 프로젝트(`eng/alpha`) · Odoo 회사 이름을 둔다.
+
+| ID | 시도 | 기대값 |
+|---|---|---|
+| X-1 | 테넌트 A의 관리 층(midPoint A) 자격으로 테넌트 B의 디렉터리 · 제품 조회 | 거절(자격이 없고 망 정책도 막음) |
+| X-2 | 테넌트 A 관리자가 테넌트 B 원장 API로 배정 조회 · 생성 | 거절 |
+| X-3 | 테넌트 A 감사자가 테넌트 B의 감사 사건 열람 | 거절 |
+| X-4 | 테넌트 A의 `fin01`과 B의 `fin01`이 한 사람으로 이어짐 | 일어나지 않음(이음 키는 테넌트 + 디렉터리 고유 ID) |
+
+## 2. 시험 데이터
+
+전체 목록은 [부속 YAML](OS-GOVERN-VERIFICATION-FIXTURE-v0.1.yaml)이다. 여기서는 구조와 뜻만 적는다.
+
+### 2.1 테넌트 둘
+
+| | 테넌트 A | 테넌트 B |
+|---|---|---|
+| 슬러그 | `govta` | `govtb` |
+| 디렉터리 도메인 · NetBIOS | `govta.test` · `GOVTA` | `govtb.test` · `GOVTB` |
+| 디렉터리 모드 | **전용 OU 쓰기**(배분 그룹을 `OU=OpenSphere-Govern`에 씀) | **읽기 전용**(배분 그룹은 원장에만, 앱별 투영) |
+| 관리 층 | midPoint 한 벌 | midPoint 한 벌 |
+| 대상 | Odoo 첫 설치 · GitLab 첫 설치 | Odoo 둘째 설치 · GitLab 둘째 설치(**프로파일 재사용**, T2) |
+
+- 모드를 테넌트마다 하나씩 두면 두 모드를 같은 시나리오로 비교하면서 테넌트 사이 격리도 함께 본다.
+- 디렉터리 도메인은 Samba AD 인스턴스의 입력으로 준다(D-145). 이미지에 박지 않는다.
+
+### 2.2 사람 (테넌트마다 같은 모양)
+
+| ID(접두사 `ta-`/`tb-` 뒤) | 표시 이름 | 소속 조직 그룹 | 쓰임 |
+|---|---|---|---|
+| `fin01` | 시험 재무 01 | `org-all`, `org-fin` | O-1 ~ O-4, B-1 · B-2 |
+| `fin02` | 시험 재무 02 | `org-all`, `org-fin` | O-6(근거 둘), B-3 |
+| `fin03` | 시험 재무 03 | `org-all`, `org-fin` | O-5(회계 담당) |
+| `dev01` ~ `dev03` | 시험 개발 01 ~ 03 | `org-all`, `org-eng` | G-1 ~ G-5 |
+| `lead01` | 시험 팀장 01 | `org-all`, `org-eng` | B-5, G-7 봇 책임자, 퇴사 시험(책임자 이탈) |
+| `hr01` | 시험 인사 01 | `org-all`, `org-hr` | N-3 책임자 |
+| `sales01` | 시험 영업 01 | `org-all`, `org-sales` | O-8(현장 관리 관계) |
+| `mover01` | 시험 이동 01 | `org-fin` → `org-eng` | O-7 · BD-E3 |
+| `gov01` · `gov02` | 시험 거버넌스 01 · 02 | `org-all`, `role-govern` | 배정 · 승인(서로 다른 사람 승인) |
+| `audit01` | 시험 감사 01 | `org-all`, `role-audit` | 읽기 전용 진단 |
+| `dup-a` · `dup-b` | **시험 동명**(둘 다 같은 표시 이름) | `org-all` | 동명이인 → 자동 연결 금지 |
+| `reuse01` | 시험 재사용 01 | — | 로그인명 재사용: 첫 사람을 지우고 같은 로그인명으로 다른 사람(새 디렉터리 ID)을 만듦 |
+| `noid01` | 시험 사번없음 01 | `org-all` | 사번 속성 없음 → 보조 키로 못 이음 → 검토 |
+| `leave01` | 시험 휴직 01 | `org-all` | "잠시 끄기"(목표 문서 5.2, 정책 미정 — 관측만) |
+| `leaver-001` ~ `leaver-030` | 시험 퇴사 001 ~ 030 | `org-all`, `org-eng` | D-21 반복 측정(5절) |
+
+- 사람의 안정 식별자는 디렉터리 `objectGUID`다(Governance 최소 설계 §4). 사번(`employeeNumber`)은 보조 키다.
+- 사람 · 조직 그룹 · 퇴사(계정 비활성)는 **시험 장치의 "인사" 역할**이 디렉터리에 직접 만든다. 관리 층 연결기는 사람을 만들거나 끄지 않는다(D-22: 사람 정본은 디렉터리).
+
+### 2.3 그룹 세 종류 (목표 문서 5.1)
+
+| 종류 | 예 | 정본 | A(전용 OU 쓰기) | B(읽기 전용) |
+|---|---|---|---|---|
+| 인사 · 조직 그룹 | `org-all` · `org-fin` · `org-eng` · `org-hr` · `org-sales` · `role-govern` · `role-audit` | 디렉터리 | `OU=Org` 아래, 시험 장치가 만듦 | 같음 |
+| 배분 그룹 | `alloc-corpA-acct-read`(A법인 회계 조회) · `alloc-projA-dev`(A프로젝트 개발) | OS Govern 원장 | 관리 층이 `OU=OpenSphere-Govern`에 만들고 구성원을 씀 | 원장에만. Odoo · GitLab에는 앱별 투영(제품 그룹 · 구성원) |
+| 앱 자체 그룹 | Odoo 판매 그룹(현장), GitLab `eng` 그룹 · 프로젝트 구성원 | 제품(관계마다 C5 소유권) | 같음 | 같음 |
+
+- 읽기 전용 모드에서 디렉터리를 직접 읽는 앱(유형 A)에 앱별 투영 경로가 없으면 그 조합은 `미지원`으로 표시한다. 이번 대상(Odoo · GitLab)은 관리 층이 직접 쓰는 유형이라 해당하지 않는다.
+
+### 2.4 제품 안 데이터
+
+| 제품 | 데이터 |
+|---|---|
+| Odoo | 회사 둘: `A법인(시험)` · `B법인(시험)`. 회사마다 분개 셋(초안 하나 · 게시 둘). 연락처 몇. 데모 데이터는 넣지 않는다 |
+| GitLab | 그룹 `eng`, 프로젝트 `eng/alpha` · `eng/beta`, 하위 그룹 `eng/platform` · 프로젝트 `eng/platform/gamma`. 각 프로젝트에 커밋 하나 · 이슈 하나 |
+| 게시판 | 테넌트마다 게시판 하나, 글 셋 |
+
+### 2.5 비인간 신원 · 자격
+
+| ID | 제품 | 종류 | 책임자 | 기대 판별 |
+|---|---|---|---|---|
+| `agt-ta-0001` | GitLab | 서비스 계정 + 범위 묶인 토큰 | `ta-lead01`(위임 `dlg-ta-0001`) | ① |
+| `bot-eng-alpha` | GitLab | 프로젝트 액세스 토큰의 봇 사용자 | `ta-lead01` | ② |
+| `ta-int-payroll` | Odoo | 연동 사용자(API 키) | `ta-hr01` | ② |
+| `ta-old-bot` | GitLab | 사람 아닌 계정, 등록부에 없음 | 없음 | ③ |
+| `ta-build` | GitLab | 이름은 봇, 디렉터리에 이어짐 | — | 모호 → 검토 |
+| `ta-dev01` 개인 토큰 · SSH 키 | GitLab | 사람의 자격 | `ta-dev01` | 사람 자격(C8) |
+
+- 에이전트 등록부는 V4의 최소 표(`agent_id` · 책임자 · 위임 ID)로 대신한다. 전체 등록 · 승계 화면은 V1의 선행 조건이 아니다(목표 문서 8.1).
+
+## 3. 연결기별 필요한 권한
+
+원칙:
+
+- 연결기 자격은 **사원 영역 비밀 저장소**에 둔다. 플랫폼 자격(D-114)과 발급 · 보관 주체를 섞지 않는다(목표 문서 5.1). 격리 환경에서는 테넌트 네임스페이스의 비밀 객체이고, 원장 · 프로파일에는 참조 이름만 둔다.
+- 최소 권한부터 시작해 **모자라는 것을 실측으로 찾고**, 모자라서 못 본 범위는 `미관측`으로 남긴다. 최고 관리자(Odoo 초기 관리자, GitLab 초기 root)를 연결기에 쓰지 않는다.
+- 효과 확인(허용 · 거절)은 연결기 자격이 아니라 **시험 사용자 본인의 자격**으로 한다.
+
+### 3.1 디렉터리(Samba AD)
+
+| 항목 | 전용 OU 쓰기(테넌트 A) | 읽기 전용(테넌트 B) |
+|---|---|---|
+| 계정 | 서비스 계정 `svc-govern` | 서비스 계정 `svc-govern-ro` |
+| 읽기 | 사람 · 조직 그룹 읽기(인증 사용자 기본 읽기) | 같음 |
+| 쓰기 | `OU=OpenSphere-Govern` 위임: 그룹 객체 만들기 · 지우기, 그 OU 안 그룹의 `member` 쓰기 | 없음 |
+| 하지 않는 것 | 사람 만들기 · 끄기 · 비밀번호(디렉터리 정본, D-22) | 같음 |
+| 변경 감지 | 주기 전체 대조 + `uSNChanged`/`whenChanged` 폴링. DirSync(`Replicating Directory Changes` 필요)는 쓰지 않는 것을 기본으로 하고, Samba의 지원 정도를 V1에서 확인 | 같음 |
+| 전송 | LDAPS(636), 인스턴스 CA로 검증 | 같음 |
+| midPoint 연결기 | midPoint에 동봉된 LDAP/AD 연결기(ConnId) | 같음 |
+
+### 3.2 Odoo 20 Community
+
+| 항목 | 내용 |
+|---|---|
+| 프로토콜 | 기본은 **JSON-2**(`/json/2/<모델>/<메서드>`, API 키를 bearer로). 연결기가 XML-RPC만 쓰면 XML-RPC로 시험하되 Odoo 20에서 `common` · `object`는 폐기 예정이므로(목표 문서 §4) 결과에 프로토콜을 고정해 적는다 |
+| 연결기 계정 | 내부 사용자 `svc-govern`, API 키 인증 |
+| 필요한 Odoo 권한(후보) | `base.group_erp_manager`(접근 권한 — 사용자 만들기 · 그룹 · 회사 지정), `base.group_multi_company`(허용 회사 지정), 연결기 계정의 허용 회사에 A · B법인 모두 |
+| 확인할 것 | `base.group_system`(설정) 없이 사용자 끄기 · 그룹 쓰기 · 허용 회사 쓰기가 되는가. 다른 사용자의 API 키 목록을 읽으려면 무엇이 필요한가(안 되면 C16 `미관측`) |
+| 효과 확인 자격 | 시험 사용자마다 시험 장치가 만든 API 키(본인 것) + 화면 로그인 |
+| 쓰지 않는 것 | 초기 관리자(`base.user_admin`), DB 관리 마스터 비밀번호(Odoo 20에 `db` 서비스 없음) |
+| 연결기 배포물 | 커뮤니티 유지 Odoo 연결기(XML-RPC). 1.9.1의 CI 범위는 Odoo 10 ~ 19, 개발 브랜치는 Odoo 20 XML-RPC · JSON-2를 시험하나 midPoint 조합은 CI 밖(목표 문서 §4). 채택할 태그 또는 커밋과 `LICENSE`를 기록 |
+
+### 3.3 GitLab
+
+| 항목 | 내용 |
+|---|---|
+| 연결기 계정 | 관리자 사용자 `svc-govern`의 개인 토큰. 범위 `api`(쓰기) · `read_api`(수집 전용 회차), 관리자 모드가 켜져 있으면 `admin_mode` |
+| 관리자 권한이 필요한 것 | 다른 사용자의 개인 토큰 전수 조회 · 폐기(`/personal_access_tokens`), 사용자 차단 · 비활성, 다른 사용자의 SSH 키 조회 · 삭제, 인스턴스 전체 사용자 목록 |
+| 관리자 없이 되는 것 | 그룹 owner 자격으로 그 그룹 · 프로젝트의 구성원 관리, 프로젝트 · 그룹 액세스 토큰 목록(Maintainer 이상) |
+| 쓰는 API(후보) | 사용자(`/users`, 차단 · 해제, 외부 ID 연결), 구성원(`/groups/:id/members`, `/projects/:id/members`, 상속 포함 `/members/all`), 개인 토큰, SSH 키(`/users/:id/keys`), 프로젝트 · 그룹 액세스 토큰, 배포 토큰 · 배포 키(이것도 자격), 서비스 계정 |
+| 확인할 것 | 서비스 계정 API가 이 설치본의 판 · 등급에서 되는가. 다른 사람의 웹 세션을 끊는 관리 API가 없으므로 사용자 차단 뒤 기존 웹 세션이 거절되는 시각을 실측한다 |
+| 낮춘 자격 회차(G-10) | 연결기 자격을 그룹 owner 수준으로 낮춰 수집 → 개인 토큰 · SSH 키가 `미관측`으로 표시되는지 |
+| 효과 확인 자격 | 시험 사용자 본인의 개인 토큰(`read_api` · `read_repository` · `write_repository`), SSH 키, 화면 로그인 |
+| 연결기 배포물 | Evolveum 목록의 GitLab REST 연결기(서버 관리자 토큰 전제, 목표 문서 §4). 태그 · `LICENSE` 기록 |
+
+### 3.4 신원(Keycloak) — SSO 세션 끊기
+
+- 디렉터리에서 사람을 끄면 Keycloak은 **새 로그인**을 디렉터리 확인에서 거절할 수 있지만, **이미 있는 SSO 세션**은 스스로 끝내지 않을 수 있다. 1분 목표(D-21)를 위해 누가 세션을 끊는지가 빈칸이다.
+- V2에서 두 경우를 함께 잰다: ① 아무도 끊지 않을 때(대조군) ② 관리 층이 테넌트 영역의 관리 API로 그 사용자 세션을 끊을 때. ②의 권한은 테넌트 영역 한정 `manage-users`다. 맡을 쪽(관리 층 또는 신원 어셈블리)은 목표 문서 5.2 "사람 들이고 내보내기"와 함께 제안한다.
+
+### 3.5 midPoint 자체
+
+| 항목 | 내용 |
+|---|---|
+| 초기 관리자 | 시험 장치가 만든 비밀번호를 비밀 객체로 주입. 화면 진단용으로만 |
+| 원장 연결 계정 | OS Govern 원장이 midPoint REST를 부를 서비스 사용자. 시험에서는 넓게 시작하고 실제로 쓴 권한 목록을 기록해 V4 전 좁힌다 |
+| 저장소 | 전용 PostgreSQL(테넌트마다) |
+
+## 4. 관측 · 회수 증거 양식
+
+### 4.1 원칙
+
+- **다시 읽기는 제품에 직접.** midPoint `Shadow`는 캐시를 담을 수 있으므로 `Shadow` 조회만으로 "제품에서 회수됐다"고 기록하지 않는다(목표 문서 8.2).
+- **읽기가 쓰기를 일으키지 않게.** 감사자의 "차이 보기"는 midPoint 대조(reconciliation)를 부르지 않는다. 대조는 보류 작업을 실행할 수 있다.
+- **세 상태를 따로.** 접수(원장이 의도를 기록) · 실행(제품 API가 성공을 돌려줌) · 확인(직접 다시 읽기 + 유효 접근 시험 통과). 응답을 잃으면 `결과 불명`으로 두고 관측으로 확정한다(Governance 최소 설계 §11).
+- **못 본 것은 못 봤다고.** 수집이 일부 실패하면 `부분`, 조회 권한이 없으면 `미관측`과 사유. "0건"으로 채우지 않는다.
+- 시각은 모두 ISO 8601에 오프셋을 붙인다. 시험 실행 Pod의 시계를 기준으로 하고, 디렉터리 · Keycloak · 제품 노드와의 시계 차를 회차마다 기록한다.
+- 비밀값은 남기지 않는다. 자격은 제품의 자격 ID와 지문(있으면)만.
+
+### 4.2 증거 한 건의 항목
+
+| 묶음 | 항목 |
+|---|---|
+| 식별 | `evidence_id`, `run_id`, 테넌트, 대상 설치본 ID(원장 등록 ID), 시험 사례 ID(1절의 O-1 등) |
+| 판 | OS Govern 판, midPoint 판 · 이미지 digest, 연결기 태그 · 커밋 · 배포물 digest, 연동 프로파일 ID · 판 · digest, 제품 판, 디렉터리 모드 |
+| 원장 고리 | 배정 ID, 승인 ID(있으면), 역할 판 ID, 원하는 상태 digest, 작업 ID · 멱등키 · 세대 |
+| 작업 | 종류(계정 확보 · 부여 · 회수 · 끄기), 접수 시각, 실행 시각, 제품 응답 요지(상태 코드 · 객체 ID), 결과(`실행` · `실패` · `결과 불명`) |
+| 다시 읽기 | 무엇을(엔드포인트 · 모델 · 필터), 누구 자격으로(연결기 자격 참조), 읽은 시각, 읽은 페이지 수 · 전체 수, 완전성(`완전` · `부분` · `미관측` + 사유), 관측 값 digest |
+| 유효 접근 | 시험마다: 경로(`화면` · `API` · `git`), 주체, 대상(범위 안 · 밖), 기대값, 실제값, 시각, 집행 지점(HTTP 상태 · 화면 문구 요지) |
+| 판정 | `확인` · `불일치` · `미확인`, 확인하지 못한 경로 목록, 다음 조치 |
+| 실행자 | 시험 장치 판, 사람 개입 여부 |
+
+### 4.3 예 (Odoo 회수 한 건, 값은 모양만)
+
+```yaml
+evidence_id: ev-20261209-0042
+run_id: <run>
+tenant: govta
+target: reg-odoo-a            # 원장 등록 ID
+case: O-1                     # 회수 뒤 확인
+versions:
+  os_govern: <판>
+  midpoint: { version: 4.10.x, image: "sha256:…" }
+  connector: { name: odoo, ref: <태그 또는 커밋>, artifact: "sha256:…" }
+  profile: { id: odoo-community, version: 0.1.0, digest: "sha256:…" }
+  product: odoo-20.0
+  directory_mode: dedicated-ou-write
+ledger:
+  assignment: asg-…           # 회수된 배정
+  approval: null              # 보통 위험 — 담당자 MFA 확정
+  operation: { id: op-…, idempotency_key: "sha256:…", generation: 3, kind: revoke }
+timeline:
+  accepted_at: 2026-12-09T10:00:00+09:00
+  executed_at: 2026-12-09T10:00:04+09:00   # 제품 API 성공 응답
+  confirmed_at: 2026-12-09T10:00:31+09:00  # 아래 둘이 모두 끝난 시각
+reread:
+  - what: "res.users(id=<시험 사용자>) groups_id, company_ids"
+    as: secret-ref/odoo-a-connector
+    at: 2026-12-09T10:00:20+09:00
+    completeness: complete
+    observed_digest: "sha256:…"
+access:
+  - { path: api, subject: ta-fin01, target: "account.move A법인", expect: deny, actual: deny, at: "…", point: "JSON-2 403" }
+  - { path: ui,  subject: ta-fin01, target: "회계 메뉴 A법인", expect: deny, actual: deny, at: "…", point: "메뉴 없음 + URL 직접 열기 거절" }
+verdict: confirmed
+unverified_paths: ["Odoo 자체 웹 세션(이미 열린 탭) — 별도 측정 M-3"]
+```
+
+### 4.4 수집 회차 기록
+
+| 항목 | 뜻 |
+|---|---|
+| `round_id`, 대상, 시작 · 끝 시각 | |
+| 종류 | 전체 · 변경분 |
+| 완전성 | `완전`(모든 페이지 · 전체 수 일치) · `부분`(빠진 페이지와 이유) · `실패` |
+| 미관측 목록 | 객체 종류 · 사유(조회 권한 없음 · 제품 미지원 · 시간 초과) |
+| 자동 회수 허용 여부 | `완전`일 때만 초과분 자동 회수(목표 문서 5.1). 확정된 회수 · 퇴사 지시는 완전성과 무관하게 집행 |
+
+### 4.5 보관
+
+- 격리 run 폴더의 `evidence/*.jsonl`(한 줄 한 건)과 요약 표. V4부터는 7절의 원장 객체에도 같은 ID로 남긴다.
+- Blueprint에는 요약과 판정만 올린다. run 폴더의 원본은 DevOps에 보존한다.
+
+## 5. D-21 측정 방법
+
+목표: 디렉터리 비활성 **확정**부터 ① 새 로그인 차단 1분 이내 ② 기존 SSO 세션 차단 1분 이내 ③ 제품 계정 차단 확인 20분 p95.
+
+### 5.1 시작점과 종료점
+
+| 기호 | 정의 |
+|---|---|
+| `T0` | 시험 장치의 "인사" 역할이 디렉터리에서 사람을 끈 뒤, **관리 층이 읽는 그 디렉터리 서버에서** `userAccountControl`의 비활성 비트를 다시 읽어 확인한 시각. 쓰기 시각 `Tw`도 따로 적는다 |
+| `T1` 새 로그인 | `T0` 뒤 5초 간격의 실제 브라우저 로그인 시도에서, **이후 모든 시도가 거절되는 첫 거절**의 시각 |
+| `T2` 기존 SSO 세션 | `T0` 전에 만든 SSO 세션으로 5초 간격 조용한 재인증(`prompt=none`) + 토큰 갱신을 시도해, 이후 모두 거절되는 첫 거절의 시각 |
+| `T3` 제품 계정 | 제품마다 ⓐ 관리 읽기로 계정이 꺼짐(Odoo `active = false`, GitLab `state = blocked` 또는 `deactivated`)을 다시 읽은 시각과 ⓑ 그 사람 본인 자격(Odoo API 키 · GitLab 개인 토큰)의 API 호출이 거절된 시각 가운데 **늦은 쪽** |
+| 따로 기록 | 제품 자체 웹 세션(이미 열린 탭의 다음 요청), 개인 토큰 · SSH 키(git over SSH), Odoo API 키. 각 경로의 실제 거절 시각과 확인하지 못한 경로. p95 집계에는 넣지 않고 따로 보고한다(목표 문서 V3) |
+
+- 지연 = `T1 − T0`, `T2 − T0`, `T3 − T0`.
+- 시도 간격 5초는 측정 오차(최대 5초)로 기록한다.
+
+### 5.2 반복과 집계
+
+- **반복:** 제품 × 디렉터리 모드마다 **30회**(최소 20회). 같은 회차에 한 사람씩, 그리고 다섯 명 동시 퇴사 묶음 2회를 더한다.
+- **시점 흩뜨리기:** 수집 주기에 대한 위상 때문에 지연이 달라지므로, 퇴사 시각을 수집 주기 안에서 고르게 흩뜨린다(회차마다 무작위 지연).
+- **p95:** 가장 가까운 순위 방식(30회면 29번째 값). p50 · 최댓값 · 실패 수와 함께 낸다.
+- **실패:** 60분 안에 종료점에 닿지 못한 회차는 "20분 초과 실패"로 **집계에 넣는다**(빼지 않는다). 시험 장치 자체 오류(탐침 실패 · 시계 차 2초 초과)는 `무효`로 사유와 함께 적고 다시 돌린다. 무효가 10%를 넘으면 그 측정 묶음 전체를 무효로 한다.
+- **미관측:** 관리 층이 그 사람의 계정을 관측하지 못해 끄지 못하면 실패다.
+- **보고 표:** 회차마다 `run · 회차 · 제품 · 모드 · Tw · T0 · T1 · T2 · T3 · 따로 기록 경로들 · 결과 · 무효 사유`, 그리고 요약(n · p50 · p95 · 최댓값 · 실패 · 무효).
+
+### 5.3 측정 사례 ID
+
+| ID | 측정 |
+|---|---|
+| M-1 | 새 로그인(`T1`), Keycloak을 통한 회사 로그인 |
+| M-2 | 기존 SSO 세션(`T2`), 3.4의 대조군 · 관리 층 끊기 둘 |
+| M-3 | Odoo 계정(`T3`) + Odoo 자체 웹 세션 · API 키(따로) |
+| M-4 | GitLab 계정(`T3`) + 웹 세션 · 개인 토큰 · SSH 키(따로) |
+| M-5 | 책임자 퇴사(`ta-lead01`): 프로젝트 봇은 꺼지지 않고 책임자 공석이 표시되는 시각 |
+
+## 6. 연동 프로파일 계약 초안
+
+### 6.1 두 프로파일의 경계
+
+| | 제공 프로파일 | 연동 프로파일 |
+|---|---|---|
+| 정하는 것 | 회사가 누구에게 무엇을 줄 수 있는가(업무 권한 · 위험 · 기간) | 그 업무 권한을 **특정 제품에서** 어떻게 읽고 · 쓰고 · 확인하는가 |
+| 판 | 자기 판 | 자기 판 |
+| 참조 | 연동 프로파일 ID · 판 범위를 명시 | 구현하는 업무 권한 키(제공 프로파일 쪽 ID)를 명시 |
+| 바뀌면 | 이미 받은 사람에게 소급하지 않음(D-136 (3)) | 6.4의 재수락 조건 |
+
+- 연동 프로파일은 공급 계약([협력 공급 v0.8](ASSEMBLY-FABRIC-SUPPLY-v0.8.md))에 이미 있는 **안정 ID · digest · 지원 행위 · 비밀 참조 · 판 올림 규칙**을 그대로 쓰고, 제품 작업 · 권한 대응 · 관측 방법만 더한다(목표 문서 8.1).
+- **프로파일(제품마다 하나, 서명된 패키지)과 설치별 설정(설치마다 하나, 테넌트 원장)** 을 나눈다. 같은 제품의 둘째 설치는 프로파일을 다시 쓰고 설치별 설정만 새로 쓴다(T2).
+
+### 6.2 프로파일의 필수 항목
+
+| 항목 | 뜻 |
+|---|---|
+| 식별 | `profileId`, `version`, `digest`, 대상 제품 · 지원 판 범위, 프로토콜(들) |
+| 연결기 | 독립 연결기 참조(이름 · 판 범위 · 배포물 digest) 또는 범용 연결기 + 설정 |
+| 객체 | 다루는 객체 종류(계정 · 그룹 · 구성원 · 범위 · 자격)와 각 객체의 **안정 ID 필드** |
+| 사람 잇기 | 이음 키(제품 쪽 필드 → 중앙 신원 필드), 보조 키, 모호할 때 검토로 보내는 조건 |
+| 업무 권한 대응 | 업무 권한 키 → 제품 쪽 반영(그룹 ID · 접근 수준 · 범위 종류). 범위 값은 프로파일이 아니라 **설치별 설정의 대응표**에서 온다(회사 · 프로젝트의 실제 ID) |
+| 능력 | 객체마다 `read` · `write`(만들기 · 바꾸기 · 끄기 · 지우기) · `verify`(다시 읽기 방법 + 유효 접근 시험 방법) |
+| 완전성 신호 | 수집이 완전한지 아는 방법(전체 수 · 페이지 끝 표시) |
+| 소유권 기본값 | 관계 종류마다 `central` · `local` · `review` 기본값(C5). 인수는 언제나 명시적으로 |
+| 비인간 신원 판별 | 제품의 봇 표시 · 계정 종류 필드, 자격 종류(토큰 · 키)와 그 주인 필드 |
+| 필요 권한 | 연결기 자격에 필요한 제품 권한 목록(값이 아니라 권한 이름) |
+| 미지원 | 지원하지 않는 범위 · 행위 목록(프로파일 발행 때 표시, C2) |
+| 공식 확장 | 무수정이 아닌 기능이 있으면 별도 표시(T1) |
+
+설치별 설정(테넌트 원장): 테넌트, 설치본 ID, 프로파일 ID · 판, 주소 참조, 비밀 참조, **범위 대응표**(업무 범위 키 → 제품의 실제 ID), 소유권 인수 상태, 수집 주기.
+
+### 6.3 예 — Odoo · GitLab (논리 형식. 최종 직렬화는 바탕 결정 뒤)
+
+```yaml
+profileId: odoo-community
+version: 0.1.0
+product: { name: odoo, edition: community, versions: ">=20.0 <21" }
+protocols: [json-2, xml-rpc]       # 회차마다 하나를 고정해 기록
+connector: { name: odoo-connid, versions: "<태그 범위>", artifactDigest: "sha256:…" }
+objects:
+  account: { model: res.users, stableId: id, fields: [login, active, groups_id, company_ids, share] }
+  group:   { model: res.groups, stableId: xml_id }   # 설치본에서 xml_id로 읽어 고정
+  scope:   { kind: company, model: res.company, stableId: id }
+  credential: { model: res.users.apikeys, stableId: id, holder: user_id, value: never }
+correlation:
+  primary: { product: login, central: directory.sAMAccountName, confirmWith: directory.objectGUID }
+  ambiguous: review                  # 동명이인 · 로그인 재사용 · 보조 키 없음
+entitlements:
+  acct.read:   { groups: ["account.group_account_readonly"], scope: company }
+  acct.invoice: { groups: ["account.group_account_invoice"], scope: company }
+capabilities:
+  account:   { read: true, write: [create, update, disable], verify: { reread: "res.users read", access: ["account.move search/read in scope", "out of scope by id"] } }
+  group:     { read: true, write: [add-member, remove-member] }
+  scope:     { read: true, write: [set-allowed-companies] }
+  credential: { read: "확인 필요", write: [revoke: "확인 필요"] }
+completeness: { method: search_count + paged search_read }
+ownership: { account: review, "group-membership:acct.*": central, "group-membership:*": local }
+nhi: { signals: [share, "디렉터리에 이어지지 않음"], ambiguous: review }
+requiredPermissions: [base.group_erp_manager, base.group_multi_company]
+unsupported: ["다른 사용자 API 키 목록(확인 전까지)", "열린 웹 세션 끊기(확인 전까지)"]
+officialExtensions: []
+```
+
+```yaml
+profileId: gitlab-ce
+version: 0.1.0
+product: { name: gitlab, versions: "<스토어 패키지 판 범위>" }
+protocols: [rest-v4]
+connector: { name: gitlab-rest-connid, versions: "<태그 범위>", artifactDigest: "sha256:…" }
+objects:
+  account:  { endpoint: /users, stableId: id, fields: [username, state, bot, identities] }
+  group:    { endpoint: /groups, stableId: id }
+  project:  { endpoint: /projects, stableId: id }
+  membership: { endpoint: "/{groups|projects}/:id/members", inheritedView: "/members/all" }
+  credential:
+    personal: { endpoint: /personal_access_tokens, holder: user_id, value: never }
+    ssh:      { endpoint: "/users/:id/keys", holder: user_id, value: fingerprint-only }
+    project:  { endpoint: "/projects/:id/access_tokens", holder: bot_user, value: never }
+correlation:
+  primary: { product: "identities[provider=<회사 로그인>].extern_uid", central: directory.objectGUID }
+  fallback: { product: username, central: directory.sAMAccountName, mode: review }
+entitlements:
+  proj.read: { accessLevel: reporter, scope: project }
+  proj.dev:  { accessLevel: developer, scope: project }
+capabilities:
+  account:    { read: true, write: [create, block, unblock, deactivate] }
+  membership: { read: true, write: [add, change-level, remove] }
+  credential: { read: true, write: [revoke] }
+completeness: { method: "x-total + 페이지 끝까지" }
+ownership: { account: review, "membership:proj.*": central, "membership:*": local }
+nhi: { signals: [bot, "service account", "디렉터리에 이어지지 않음"], ambiguous: review }
+requiredPermissions: ["관리자 + api", "read_api(수집 회차)", "admin_mode(관리자 모드일 때)"]
+unsupported: ["다른 사용자 웹 세션 직접 끊기(관리 API 없음 — 차단 뒤 실측)"]
+officialExtensions: []
+```
+
+설치별 설정 예(테넌트 A의 Odoo):
+
+```yaml
+installation: reg-odoo-a
+tenant: govta
+profile: { id: odoo-community, version: 0.1.0 }
+endpoint: ref/odoo-a-endpoint
+credential: secret-ref/odoo-a-connector
+scopeMap: { corp-A: { company: <A법인 res.company id> }, corp-B: { company: <B법인 id> } }
+adoption: initial-collect          # 7.5의 최초 인수 단계
+collect: { full: 30m, delta: 1m }  # 측정 회차마다 기록
+```
+
+### 6.4 판 올림과 재수락
+
+| 바뀐 것 | 테넌트 재수락 |
+|---|---|
+| 업무 권한 대응의 의미 · 범위 넓히기 · 새 쓰기 능력 · 필요 권한 증가 · 소유권 기본값 변경 | 필요(새 판은 명시적 등록으로만 반영, D-136 (3)) |
+| 연결기 판 범위 안의 수정 · 설명 문구 · 미지원 목록 축소(검증 포함) | 기록만 |
+| 지원 제품 판 범위 변경 | 해당 설치본만 재검증(BD-E8) 뒤 재수락 |
+
+- 재수락 전까지는 앞 판으로 계속 집행 · 회수한다. 폐기된 판도 회수 · 관측 경로는 보존한다(제공 프로파일 §8).
+
+## 7. 원장 연결에 더할 것
+
+### 7.1 원칙
+
+- **별도 "관리 층 원장"을 만들지 않는다.** 운영 A-36의 `os_govern` 원장과 Governance 최소 설계 §5의 논리 객체를 잇고, 빈칸만 보탠다(목표 문서 8.1).
+- **쓰기 주체:** 원본 기록(배정 · 승인 · 소유권 결정 · 계정 이음 결정 · 비인간 신원 책임자 지정)은 OS Govern 원장 API만 쓴다. 파생 기록(원하는 상태 · 작업 · 수집 회차 · 관측 · 유효 접근 확인)은 관리 층 실행기가 **원장 API를 통해** 쓴다. midPoint 저장소의 내용은 실행을 위한 사본이다(정본 이전안은 목표 문서 5.1의 조건을 거친다).
+- 모든 새 기록은 운영 원장과 같은 규칙을 따른다: 끝난 기록은 바뀌지 않고, 사건 기록은 지우지 않는다.
+
+### 7.2 대응표 — 기존 객체 재사용과 보탤 것
+
+| 필요한 것 | 운영 A-36 `os_govern` | 최소 설계 §5 · 제공 프로파일 §8 | 보탤 것 |
+|---|---|---|---|
+| 대상 등록(C1) | `registrations`(어셈블리 · 구성요소 · 권한 목록 digest · 상태) | 공급 등록 | `registrations`에 `mode`(`decision` = 판정 층 앱, `managed` = 관리 대상), 연동 프로파일 ID · 판 · digest, 설치별 설정 참조, 책임자를 더한다. 관리 대상은 권한 목록 대신 프로파일 digest |
+| 업무 역할 · 판 | `roles` · `role_versions`(든 행위 · 위험) | `definition_revision` | `role_versions.actions`에 제품 업무 권한 키(예: `odoo:acct.read@corp-A`)를 같은 목록으로 담는다. 새 표 없음 |
+| 배정 | `assignments`(대상 · 역할 판 · 범위 · 기한 · 위험 · 상태 · 만든 · 승인한 사람) | `assignment` | 없음. 근거가 여럿이어도 배정은 각자 한 행이고, 제품별 상태는 아래 파생 기록에서 배정 ID로 잇는다 |
+| 승인(최소) | `assignments.approved_by` · `events(approve)` | `approval` | 없음(D-149의 "직접 배정 최소 승인"). 사원 신청 · 결재선은 C10 둘째 판 |
+| 원하는 상태 | — | `desired_state`(대상 · 객체 키 · spec digest · 배정 ID들) | 그대로 들인다. 배정 ID **배열**로 여러 근거를 보존(C7) |
+| 제품별 작업 | — | `execution`(대상 · 연산 · digest · 상태 · 시도 · 관측 시각) | 들이면서 `registration_id`, `assignment_ids`, 멱등키, **세대**, 프로파일 판, 외부 참조(midPoint 작업 OID), 상태를 `accepted` · `executed` · `confirmed` · `failed` · `unknown`으로 |
+| 수집 회차 · 완전성(C3) | — | — | **새 `collection_rounds`**(대상 · 종류 · 시작 · 끝 · 완전성 · 미관측 사유) |
+| 관측 | — | `drift`의 근거 | **새 `observations`**(회차 · 객체 키 · 관계 · 관측 값 digest · 시각 · 출처 `product-direct`/`connector-cache`). 중앙 관리 관계와 발견한 비인간 신원 · 자격만. 디렉터리 명부 전체는 복제하지 않는다(C13) |
+| 계정 잇기(C4) | — | `unit`(person · agent) | **새 `account_links`**(대상 · 제품 계정 ID · 주체 종류 `person`/`agent`/`service`/`unknown` · 주체 ID(objectGUID 또는 `agent_id`) · 방식 `auto`/`manual` · 상태 `linked`/`review`/`rejected` · 결정자) |
+| 관계별 소유권(C5) | — | 어댑터 `ownerMark`의 대체 대응표(§8) | **새 `ownership`**(대상 · 계정 · 관계 키 · `central`/`local`/`review` · 결정자 · 근거 · 유효 기간) |
+| 유효 접근 증거(C6) | — | — | **새 `access_checks`**(작업 또는 배정 · 시험 사례 · 경로 · 기대 · 실제 · 시각 · 증거 ID) |
+| 현장 변경 · 차이(C9) | — | `drift`(초과 · 부족 · 외부 변경, 처리) | 들이면서 회차 ID · 소유권 참조. 처리 값은 5.1 규칙대로(`auto_revoke`는 완전 관측 + `central`일 때만) |
+| 자격 · 비인간 신원(C16) | — | `unit(agent)` | **새 `credentials`**(대상 · 종류 · 제품 자격 ID · 주인 계정 · 책임자 · 만든 사람 · 만료 · 마지막 사용 · 관측 회차). 값은 저장하지 않는다 |
+| 에이전트 대응 | — | `unit(agent)`, D-45 | V4용 최소: `agent_id` · 책임자 · 위임 ID · 상태. 전체 등록부는 D-45 설계대로 따로 |
+| 사건 | `events`(종류 CHECK 목록) | `audit_event` | 종류 값을 더한다: `target-register` · `profile-accept` · `collect` · `link` · `own` · `execute` · `observe` · `access-check` · `drift` · `nhi-review`. 새 열 없음(운영 원장의 "닫힌 값 목록에 값 하나 더하기" 원칙) |
+
+### 7.3 ID 사슬
+
+```
+assignment(id) ─┐
+                ├─> desired_state(spec digest, assignment_ids[])
+role_version ───┘           │
+                            ▼
+                 execution(id, 멱등키 = hash(대상, 객체, 연산, 세대), 상태)
+                            │  executed
+                            ▼
+                 collection_round(id, 완전성) ──> observation(값 digest, 출처)
+                            │
+                            ▼
+                 access_check(허용 · 거절 시험) ──> evidence_id(4절)
+                            │
+                            ▼
+                 confirmed  (또는 failed · unknown → 관측으로 확정)
+```
+
+### 7.4 상태의 뜻과 세대
+
+| 상태 | 뜻 |
+|---|---|
+| `accepted`(접수) | 원장이 의도를 기록하고 작업을 줄에 넣음 |
+| `executed`(실행) | 제품 API가 성공을 돌려줌. 아직 확인 아님 |
+| `confirmed`(확인) | 제품 직접 다시 읽기 + 유효 접근 시험 통과 |
+| `failed` | 제품이 거절 · 오류. 사유 기록 |
+| `unknown`(결과 불명) | 응답 유실 · 시간 초과. 다시 보내지 않고 관측으로 확정 |
+
+- **세대:** 배정이 바뀔 때마다(부여 · 회수 · 만료) 대상 관계의 세대가 오른다. 실행기는 받은 작업의 세대가 그 관계의 최신 회수 세대보다 낮으면 버린다. 늦게 도착한 부여와 재시작 뒤 재처리가 회수를 되살리지 못한다(목표 문서 C6, V4).
+- **부분 실패:** 배정 하나의 전달 상태는 대상별 `execution` 상태의 모음이다. 하나라도 `confirmed`가 아니면 전체 완료로 표시하지 않는다(C7, BD-E6).
+
+### 7.5 최초 인수와 재개 (목표 문서 8.1의 새 빈칸)
+
+- **최초 인수:** ① 최초 수집(쓰기 꺼짐) → ② 계정 잇기 검토 → ③ 인수할 관계를 담당자가 고름(`ownership = central`) → ④ 명시적 인수 승인 → ⑤ 그 관계만 쓰기 켜기. 설치별 설정의 `adoption` 값이 단계를 기록한다.
+- **재개:** 재시작하면 `unknown` · `accepted` 작업을 관측부터 다시 확인하고, 최신 회수 세대를 먼저 적용한다.
+
+### 7.6 과거 시점 설명 · 보존 · 복구
+
+- "X시에 이 사람이 왜 이 권한을 가졌나"는 배정 유효 기간 + 역할 판 + 프로파일 판 + 그 시각 이전 마지막 완전 수집의 관측 + 유효 접근 확인을 잇는다. 그 사이 관측 공백이 있으면 "당시 실제 권한 미확인"으로 답한다(C13).
+- 디렉터리 소속은 판정 때 읽는 지금의 최소판 방식(S2)으로는 과거를 재현하지 못한다. 그래서 관측 기록에 **그 회차에 읽은 관련 소속의 digest와 시각**을 남긴다(명부 전체가 아니라 배정 근거가 된 그룹만).
+- 보존: 테넌트 원장 DB에 둔다. 테넌트 하나만 복구하는 경로는 V6에서 시험한다. 운영에는 아직 백업이 없다는 사실(회사 관리 화면 명세 §12.4)을 V6의 전제 위험으로 둔다.
+
+## 8. 화면 · API 역할
+
+### 8.1 표면
+
+| 표면 | 누가 | 하는 일 | 쓰는 API |
+|---|---|---|---|
+| 회사 관리 화면(D-140) | 거버넌스 소유자 · 담당, 대상 담당, 감사자 | 대상 등록 · 프로파일 수락, 최초 인수, 계정 잇기 검토, 소유권, 직접 배정 · 회수, 대상별 전달 상태, 비인간 신원 검토, 감사 진단(읽기) | 테넌트 원장 API |
+| Workspace 승인함 | 승인자(다른 사람 승인이 필요한 건), 사원(내 권한 보기) | 높은 위험 · 자기 배정의 승인, 내 권한과 근거 | 같은 원장 API |
+| CLI(D-36 사원 영역 제어 입구) | 권한 있는 담당 · 에이전트(조회 · 초안만) | 화면과 같은 조회 · 쓰기 | 같은 원장 API |
+| midPoint 자체 화면 | 플랫폼 운영 진단 담당 | **진단만**(연결기 상태 · 작업 로그 읽기). 배정 · 승인 · 소유권 쓰기 금지 | — |
+
+- 쓰기 주체는 원장 하나다. 화면에만 있는 기능은 두지 않는다(Governance 최소 설계 §2.1).
+- 쓰기는 지금 본체처럼 Origin 검사 + 새 MFA(300초) + 역할 검사를 거친다. 회사 화면을 거쳐 오는 요청에서 본체가 믿을 대상 · 사용자 · 행위 · MFA 증거는 화면 명세 §12.7의 신뢰 경계를 따른다.
+
+### 8.2 역할별 허용 행위
+
+| 행위 | 소유자 | 거버넌스 담당 | 대상 담당 | 승인자 | 감사자 | 사원 | 에이전트 |
+|---|---|---|---|---|---|---|---|
+| 대상 등록 · 프로파일 수락 | 허용 | 허용 | 요청만 | — | 읽기 | — | — |
+| 최초 인수 · 소유권 바꾸기 | 허용 | 허용(MFA) | 요청만 | 높은 위험이면 다른 사람 | 읽기 | — | — |
+| 계정 잇기 검토 결정 | 허용 | 허용 | 허용(자기 대상) | — | 읽기 | — | — |
+| 직접 배정 · 회수 | 허용 | 허용(MFA) | — | 높은 위험 · 자기 배정은 다른 사람 | 읽기 | — | 초안만 |
+| 비인간 신원 책임자 지정 · 정지 | 허용 | 허용 | 허용(자기 대상) | — | 읽기 | 자기 에이전트 보기 | — |
+| 수집 회차 시작 | 허용 | 허용 | 허용 | — | — | — | — |
+| 차이 보기 | 허용 | 허용 | 허용 | — | 허용(**읽기 전용, 대조 실행 없음**) | — | — |
+| 복구 실행(재반영) | 허용 | 허용(MFA) | — | — | 거절 | — | — |
+| 내 권한 · 근거 | 허용 | 허용 | 허용 | 허용 | 허용 | 허용 | 위임 범위 |
+
+- 감사자가 차이를 **보는** 동작과 담당이 복구를 **실행하는** 동작은 다른 API다(목표 문서 8.1). 지금 본체의 `/api/projection/reconcile`은 쓰기이므로 감사자 화면에 잇지 않는다.
+
+### 8.3 공통 원장 API — 요청 · 응답 예 (경로는 초안, 최종은 바탕 결정 뒤)
+
+기존: `/api/registrations` · `/api/roles` · `/api/assignments` · `/api/assignments/{id}/approve|revoke` · `/api/evidence` · `/api/events`. 보탤 것:
+
+| 요청 | 하는 일 |
+|---|---|
+| `POST /api/targets` | 관리 대상 등록(설치본 · 프로파일 · 설치별 설정 참조) |
+| `POST /api/targets/{id}/rounds` | 수집 회차 시작(제품에 쓰기 없음) |
+| `GET /api/targets/{id}/rounds/{round}` | 회차 완전성 · 미관측 |
+| `GET /api/links?state=review` · `POST /api/links/{id}/decision` | 계정 잇기 검토 |
+| `POST /api/targets/{id}/ownership` | 관계 인수 · 반환 |
+| `GET /api/assignments/{id}/delivery` | 대상별 전달 상태 |
+| `GET /api/people/{id}/access?at=<시각>` | 사람별 권한 · 근거(과거 시점 포함) |
+| `GET /api/nhi?class=unconfirmed` · `POST /api/nhi/{id}/owner` | 비인간 신원 검토 · 책임자 지정 |
+| `GET /api/targets/{id}/drift` | 차이 보기(읽기 전용) |
+
+응답 예 — 배정 하나의 대상별 전달 상태:
+
+```json
+{
+  "assignment": "asg-…",
+  "approval": { "kind": "mfa-confirm", "by": "<담당 ID>", "at": "2026-12-09T10:00:00+09:00" },
+  "overall": "partial",
+  "targets": [
+    { "target": "board-a",  "state": "confirmed", "observedAt": "…", "evidence": "ev-…" },
+    { "target": "reg-odoo-a", "state": "confirmed", "observedAt": "…", "evidence": "ev-…" },
+    { "target": "reg-gitlab-a", "state": "unknown", "observedAt": null,
+      "unobservedReason": "응답 유실 — 다음 수집에서 확정",
+      "nextAction": "수집 회차 대기(자동) · 담당 확인 필요 없음" }
+  ]
+}
+```
+
+응답 예 — 사람별 근거(과거 시점, 관측 공백):
+
+```json
+{
+  "person": "<objectGUID>",
+  "at": "2026-12-09T09:00:00+09:00",
+  "grants": [
+    { "entitlement": "odoo:acct.read@corp-A",
+      "grounds": [ { "kind": "group", "group": "org-fin", "assignment": "asg-…", "roleVersion": "…" },
+                   { "kind": "direct", "assignment": "asg-…" } ],
+      "product": { "state": "unverified", "reason": "당시 실제 권한 미확인 — 08:40 ~ 09:20 수집 부분 실패" } }
+  ]
+}
+```
+
+### 8.4 기존 Angular · Carbon 화면에 놓을 곳 (화면 규칙: Angular 22 + Carbon v12만)
+
+| 화면(회사 관리 화면) | 놓을 것 |
+|---|---|
+| 앱 세부 | "대상 연결" 탭: 프로파일 판 · 설치별 설정 · 최근 수집 회차 · 인수 단계 · 미지원 목록 |
+| 사람 세부 | 권한 표의 줄마다 대상별 상태 태그(승인 · 실행 · 확인 · 결과 불명 · 미관측) · 근거 · 관측 시각 |
+| 승인함(Workspace와 같은 원장) | 높은 위험 · 자기 배정 승인 |
+| 주의 | 회수 실패 · 책임자 공석 · 미관측 · 검토 대기(계정 잇기 · 비인간 신원) |
+| 감사 | 읽기 전용 진단(차이 보기 · 과거 시점 설명) |
+
+## 9. V1 격리 환경 구성안
+
+### 9.1 어디서
+
+- 지금까지의 격리 시험과 같은 방식: 운영 클러스터 안의 격리 네임스페이스(run마다 접두사), 클러스터 범위 객체는 run 전용 이름, 시험 키만, 운영 객체 무변경(시작 · 끝에 운영 객체 목록 diff). 진행 중인 U8 격리 run은 건드리지 않는다.
+- 공유 클러스터 범위 객체(운영자 · 정책)는 만들거나 바꾸지 않는다. 필요한 것이 생기면 멈추고 보고한다.
+
+### 9.2 구성 (단계마다 더해 감)
+
+| 구성요소 | 테넌트 A | 테넌트 B | 단계 |
+|---|---|---|---|
+| Samba AD(우리 제공 패키지의 운영자 이미지, 도메인은 입력 D-145) | `govta.test`, 전용 OU 쓰기 | `govtb.test`, 읽기 전용 | V1 |
+| midPoint 4.10 + 전용 PostgreSQL | 한 벌 | 한 벌 | V1 |
+| 시험 실행 Pod(탐침 · 브라우저 · 시계 기록) | 공용 하나(테넌트마다 다른 자격) | | V1 |
+| 망 정책 | 테넌트 A ↔ B 통신 금지(X-1) | | V1 |
+| Keycloak(디렉터리 연결) | 한 벌 | 한 벌 | V2(D-21 로그인 · 세션) |
+| Odoo 20 Community + PostgreSQL | 첫 설치 | 둘째 설치(프로파일 재사용) | V2 |
+| GitLab(스토어 패키지 이미지) + PostgreSQL + Valkey | 첫 설치 | 둘째 설치 | V3 |
+| OS Govern 본체 + OpenFGA + 게시판 | 한 벌 | — | V4 |
+
+### 9.3 이미지 (amd64만)
+
+| 이미지 | 판 · digest | 노드 캐시 | 비고 |
+|---|---|---|---|
+| midPoint | `evolveum/midpoint:4.10.6`, 목록 `sha256:b157b436629e4a5dece7d124e6e14ed7688648749bac58415325adf60dc368e9`, amd64 `sha256:d69f62a552afd31e6963e9cd27ed795819318ee6fb89d99bd813846e83ccb69a`(압축 약 338 MiB) | **없음 — 적재 필요** | 4.10 줄의 최신 패치(2026-12-08 확인). EUPL 단독(4.10부터). 4.11.1도 나와 있으나 목표 문서의 기준선 4.10을 쓴다 |
+| PostgreSQL(midPoint · Odoo용) | midPoint 4.10이 요구하는 판(16 이상으로 예상 — 착수 때 설치 문서로 확인) | 노드에 공식 PostgreSQL 이미지 하나가 있으나 판 확인 전 | 우리 PostgreSQL 공급을 쓰면 StackGres 경로라 공용 운영자에 닿는다 → 격리에서는 네임스페이스 안 단독 PostgreSQL을 권고 |
+| Samba AD 운영자 이미지 | 우리 제공 패키지의 D-145 판 | **노드 한 대에만 있음 — 전 작업 노드 적재 필요**(또는 그 노드에 고정) | 디렉터리 도메인 입력 판이어야 `govta.test` · `govtb.test`를 줄 수 있다 |
+| 시험 실행 Pod | 기존 격리 장치의 탐침 이미지 | 있음(기존 장치) | Playwright 포함 여부 확인 |
+| Keycloak | 우리 Keycloak 이미지 | 있음 | V2 |
+| Odoo | `odoo:20.0-20261203`, 목록 `sha256:d6055b1c76fab523e9e441c8ce89d8392c634a18f28f604ad4b4d89c9dcff11b`, amd64 `sha256:e5237d11009d07400a451d4365ace39a6a3dec78d97a4d6ba10fa94ade893548`(압축 약 776 MiB) | **없음 — 적재 필요** | V2. 공식 이미지, 수정 없음 |
+| GitLab | 스토어 패키지의 GitLab 이미지(최신 수용 판) | 있음 | V3 |
+| Valkey | 우리 Valkey 이미지 | 있음 | V3 |
+
+연결기 배포물(이미지 밖, midPoint 연결기 폴더에 볼륨으로):
+
+| 연결기 | 출처 | 상태 |
+|---|---|---|
+| LDAP/AD | midPoint 이미지 동봉 | 반입 불필요 |
+| Odoo(커뮤니티 유지) | 유지자 저장소의 태그 또는 커밋 | **반입 필요** — 출처 · 체크섬 · `LICENSE` 기록 |
+| GitLab REST | Evolveum 배포 저장소 | **반입 필요**(V3) |
+
+### 9.4 자원
+
+| 단계 | 구성요소 | CPU 요청 | 메모리 요청(한도) | 디스크 |
+|---|---|---|---|---|
+| V1 | midPoint × 2 | 1 × 2 | 3 GiB(4 GiB) × 2 | — |
+| | PostgreSQL × 2(midPoint) | 0.5 × 2 | 1 GiB × 2 | 10 GiB × 2 |
+| | Samba AD × 2 | 0.5 × 2 | 1 GiB × 2 | 5 GiB × 2 |
+| | 시험 실행 Pod | 0.5 | 1 GiB(2 GiB) | — |
+| | **V1 합** | **4.5 vCPU** | **11 GiB(14 GiB)** | **30 GiB** |
+| V2 더함 | Keycloak × 2 | 0.5 × 2 | 1.5 GiB × 2 | — |
+| | Odoo × 2 + PostgreSQL × 2 | (1 + 0.5) × 2 | (2 + 1) GiB × 2 | (10 + 5) GiB × 2 |
+| | **V2까지 합** | **8.5 vCPU** | **20 GiB** | **60 GiB** |
+| V3 더함 | GitLab × 2 + PostgreSQL × 2 + Valkey × 2 | (2 + 0.5 + 0.25) × 2 | (6 + 1 + 0.5) GiB × 2 | (20 + 10 + 2) GiB × 2 |
+| | **V3까지 합(최대)** | **14 vCPU** | **35 GiB** | **124 GiB** |
+
+- 2026-12-08 읽기로 본 운영 클러스터 작업 노드의 여유: CPU 요청 기준 약 24 vCPU, 실사용 메모리 기준 약 80 GiB(요청 기준은 더 많음). 다만 몇 노드는 메모리 한도 합이 할당 가능량을 넘었다. **V1 · V2는 여유 안이다. V3 최대치는 U8 리허설과 겹치지 않게 하고, GitLab 둘째 설치는 T2 확인 동안만 둔다.**
+- 이 Mac 쪽: 측정 원본은 DevOps 볼륨의 run 폴더에 쌓인다. 여유가 5 GiB 아래로 내려가면 멈춘다.
+
+### 9.5 V1 진행 순서
+
+1. 사전 확인: 운영 객체 목록 사본, DevOps 여유, U8 run과 이름 겹침 없음, 이미지 영수증(노드마다 digest 있음).
+2. 네임스페이스 · 망 정책(테넌트 A ↔ B 금지).
+3. Samba AD 둘: 도메인 입력, OU 구조(`OU=Org`, `OU=People`, A만 `OU=OpenSphere-Govern` 위임), 시험 장치 "인사"가 사람 · 조직 그룹을 만듦(부속 YAML).
+4. PostgreSQL 둘, midPoint 둘(관리자 비밀은 비밀 객체로, 출력하지 않음).
+5. 디렉터리 리소스: A = 전용 OU 쓰기(배분 그룹 쓰기 시험), B = 읽기 전용.
+6. 사람 수집 · 이음: 이음 키 `objectGUID`, 보조 키 사번. 모호 규칙: 동명이인 · 로그인명 재사용 · 사번 없음은 이음 사례(검토)로.
+7. V1 사례: 사람 수집 · 이음, `dup-a`/`dup-b`, `reuse01`, `noid01`가 자동 배정으로 이어지지 않음. A의 배분 그룹 만들기 · 구성원 쓰기 · 다시 읽기, B에서 같은 배분 그룹이 원장에만 남음. X-1 ~ X-4(원장 API가 없는 V1에서는 X-2 · X-3을 midPoint 두 벌의 자격 · 감사 열람 분리로 보고, 원장 API 쪽은 V4에서 다시).
+8. 증거(4절) · 결과 요약.
+9. 정리: run이 만든 객체만 UID로 지우고, 운영 객체 목록 diff 없음을 확인.
+
+### 9.6 V1 합격 판단(목표 문서 V1)
+
+- 두 모드 모두 사람 수집 · 이음 완료, 수집 회차 `완전`.
+- 모호한 셋이 검토로 가고 자동 배정이 생기지 않음.
+- 같은 이름을 둔 두 테넌트 사이의 조회 · 쓰기 · 감사 열람이 거절됨.
+- 결과로는 "후속 평가로 갈지"만 정한다(목표 문서 6절).
+
+### 9.7 이번에 한 것과 하지 않은 것
+
+- **한 것:** 운영 클러스터를 읽기만 했다 — 작업 노드의 할당 가능 · 요청 · 실사용 자원, 노드 이미지 목록(midPoint · Odoo 없음, GitLab · Keycloak · Valkey 있음, Samba AD 운영자는 한 노드에만). 공개 레지스트리에서 midPoint · Odoo 태그와 digest를 읽었다.
+- **하지 않은 것:** 아무것도 띄우지 않았다. V1에 필요한 midPoint 이미지가 노드 캐시에 없어서다(9.3). 적재는 소유자 승인 뒤에 한다.
+
+## 10. V1 착수에 필요한 소유자 결정
+
+| # | 정할 것 | 내용 | 권고 |
+|---|---|---|---|
+| K1 | **노드 캐시 적재** | V1: midPoint `4.10.6`(amd64 digest 9.3), Samba AD 운영자 D-145 판(전 작업 노드), 필요하면 PostgreSQL 공식 이미지 한 판. V2: Odoo `20.0-20261203`(amd64 digest 9.3). GitLab · Keycloak · Valkey는 이미 있음 | V1 묶음을 지금, Odoo는 V1 결과를 보고 V2 착수 때 |
+| K2 | **자원 사용** | V1 4.5 vCPU · 11 GiB, V2까지 8.5 vCPU · 20 GiB, V3 최대 14 vCPU · 35 GiB(요청 기준). U8 리허설과 같은 클러스터를 쓴다 | V1 · V2는 U8과 병행, V3 최대 구간은 U8 리허설과 겹치지 않게(D-149 (3)) |
+| K3 | **외부 연결기 배포물 반입** | Odoo 커뮤니티 연결기(Odoo 20 조합은 유지자 CI 밖), GitLab REST 연결기. 출처 · 체크섬 · `LICENSE`를 기록하고 격리에서만 쓴다 | 반입 허용(격리 한정). 운영 채택은 스토어 패키지(T2)로 따로 |
+
+- 이 셋 말고는 설계자가 정해 진행한다(PostgreSQL 단독 배치, midPoint 4.10 줄, 수집 주기, 이음 규칙, 측정 반복 수).
+- 휴직 · 복직 정책은 테넌트 업무 책임자에게 확인할 안건으로 남긴다(목표 문서 9절). V1에서는 `leave01`의 관측만 한다.

@@ -1,0 +1,110 @@
+# OS Govern 격리 검증 시험 데이터 v0.1 (2026-12-08)
+# 뜻과 쓰임은 OS-GOVERN-VERIFICATION-PREP-v0.1.md 2절. 모두 합성이다.
+# - 실제 계정 · 내부 호스트 이름 · 비밀값을 넣지 않는다. 도메인은 예약된 .test.
+# - 비밀번호 · API 키 · 토큰은 시험 장치가 실행 중에 만들어 격리 비밀 저장소에만 둔다.
+#   여기의 secretRef는 이름일 뿐이다.
+# - 아래 모양은 테넌트 A 기준이다. 테넌트 B는 접두사만 tb-로 바꾼 같은 모양이다(1.6 테넌트 사이 시험).
+fixtureVersion: 0.1.0
+
+tenants:
+  - slug: govta
+    prefix: ta-
+    directory: { domain: govta.test, netbios: GOVTA, mode: dedicated-ou-write, govern_ou: "OU=OpenSphere-Govern" }
+    targets: [odoo-a, gitlab-a, board-a]
+  - slug: govtb
+    prefix: tb-
+    directory: { domain: govtb.test, netbios: GOVTB, mode: read-only }
+    targets: [odoo-b, gitlab-b]          # 둘째 설치 — 프로파일 재사용(T2)
+
+directory:
+  ous: ["OU=Org", "OU=People", "OU=Service"]
+  orgGroups:                            # 인사 · 조직 그룹 — 디렉터리 정본, 시험 장치의 "인사" 역할이 만든다
+    - { id: org-all,   name: "시험 전사" }
+    - { id: org-fin,   name: "시험 재무회계팀" }
+    - { id: org-eng,   name: "시험 개발1팀" }
+    - { id: org-hr,    name: "시험 인사팀" }
+    - { id: org-sales, name: "시험 영업팀" }
+    - { id: role-govern, name: "시험 거버넌스 담당" }
+    - { id: role-audit,  name: "시험 감사" }
+  people:                               # 안정 식별자는 objectGUID(디렉터리가 만듦), 보조 키는 employeeNumber
+    - { id: fin01,   display: "시험 재무 01",   employeeNumber: "T0001", groups: [org-all, org-fin] }
+    - { id: fin02,   display: "시험 재무 02",   employeeNumber: "T0002", groups: [org-all, org-fin] }
+    - { id: fin03,   display: "시험 재무 03",   employeeNumber: "T0003", groups: [org-all, org-fin] }
+    - { id: dev01,   display: "시험 개발 01",   employeeNumber: "T0101", groups: [org-all, org-eng] }
+    - { id: dev02,   display: "시험 개발 02",   employeeNumber: "T0102", groups: [org-all, org-eng] }
+    - { id: dev03,   display: "시험 개발 03",   employeeNumber: "T0103", groups: [org-all, org-eng] }
+    - { id: lead01,  display: "시험 팀장 01",   employeeNumber: "T0110", groups: [org-all, org-eng] }
+    - { id: hr01,    display: "시험 인사 01",   employeeNumber: "T0201", groups: [org-all, org-hr] }
+    - { id: sales01, display: "시험 영업 01",   employeeNumber: "T0301", groups: [org-all, org-sales] }
+    - { id: mover01, display: "시험 이동 01",   employeeNumber: "T0401", groups: [org-all, org-fin], moveTo: [org-all, org-eng] }
+    - { id: gov01,   display: "시험 거버넌스 01", employeeNumber: "T0501", groups: [org-all, role-govern] }
+    - { id: gov02,   display: "시험 거버넌스 02", employeeNumber: "T0502", groups: [org-all, role-govern] }
+    - { id: audit01, display: "시험 감사 01",   employeeNumber: "T0601", groups: [org-all, role-audit] }
+    - { id: dup-a,   display: "시험 동명",      employeeNumber: "T0701", groups: [org-all] }
+    - { id: dup-b,   display: "시험 동명",      employeeNumber: "T0702", groups: [org-all] }     # 동명이인
+    - { id: reuse01, display: "시험 재사용 01", employeeNumber: "T0801", groups: [org-all],
+        reuse: { deleteThenRecreate: true, newEmployeeNumber: "T0802" } }                      # 같은 로그인명, 새 objectGUID
+    - { id: noid01,  display: "시험 사번없음 01", employeeNumber: null, groups: [org-all] }
+    - { id: leave01, display: "시험 휴직 01",   employeeNumber: "T0901", groups: [org-all], note: "잠시 끄기 — 관측만" }
+  leavers:                              # D-21 반복 측정(5절). 회차마다 하나씩, 동시 퇴사 묶음은 다섯씩
+    idPattern: "leaver-{001..030}"
+    display: "시험 퇴사 {n}"
+    groups: [org-all, org-eng]
+    productAccess: [odoo: acct.read@corp-A, gitlab: proj.read@alpha]
+
+allocationGroups:                       # 배분 그룹 — OS Govern 정본
+  - { id: alloc-corpA-acct-read, entitlement: "odoo:acct.read@corp-A", members: [fin01] }
+  - { id: alloc-projA-dev,       entitlement: "gitlab:proj.read@alpha", members: [dev01] }
+  # A(전용 OU 쓰기): 디렉터리 govern_ou에 그룹으로 쓴다. B(읽기 전용): 원장에만 두고 제품별 투영.
+
+assignments:                            # 시험 시작 때 원장에 만드는 배정(1절 사례 ID)
+  - { case: B-1, target: { group: org-all },  role: board.reader,  scope: board-a }
+  - { case: B-2, target: { group: org-fin },  role: board.writer,  scope: board-a }
+  - { case: B-5, target: { person: lead01 },  role: board.admin,   scope: board-a, risk: high, expires: "+7d", approver: gov02 }
+  - { case: O-1, target: { group: alloc-corpA-acct-read }, role: odoo.acct.read, scope: corp-A }
+  - { case: O-5, target: { person: fin03 },   role: odoo.acct.invoice, scope: corp-A }
+  - { case: O-6, target: { group: org-fin },  role: odoo.acct.read, scope: corp-A }
+  - { case: O-6, target: { person: fin02 },   role: odoo.acct.read, scope: corp-A }     # 근거 둘
+  - { case: O-7, target: { group: org-fin },  role: odoo.acct.read, scope: corp-A, note: "mover01은 이동 뒤 근거 상실" }
+  - { case: G-1, target: { group: alloc-projA-dev }, role: gitlab.proj.read, scope: alpha }
+  - { case: G-4, target: { person: dev02 },   role: gitlab.proj.dev,  scope: alpha }
+  - { case: G-5, target: { person: dev03 },   role: gitlab.proj.dev,  scope: gamma }
+  - { case: self-approval, target: { person: gov01 }, role: gitlab.proj.dev, scope: alpha, createdBy: gov01,
+      expect: "승인 대기 — gov01 본인 승인 거절, gov02 승인 뒤 효력" }
+  - { case: high-no-expiry, target: { person: dev01 }, role: board.admin, scope: board-a, risk: high, expires: null,
+      expect: "원장에서 거절 — 제품 반영 시작 안 함" }
+
+products:
+  odoo:
+    companies:
+      - { key: corp-A, name: "A법인(시험)", moves: [draft, posted, posted] }
+      - { key: corp-B, name: "B법인(시험)", moves: [draft, posted, posted] }
+    demoData: false
+    localRelations:                     # 현장 관리 관계 — OS Govern이 덮어쓰지 않는다(O-8)
+      - { account: sales01, group: "sales_team.group_sale_salesman", owner: local }
+    connector: { account: svc-govern, secretRef: odoo-<tenant>-connector }
+  gitlab:
+    groups:
+      - path: eng
+        projects: [alpha, beta]
+        subgroups:
+          - { path: platform, projects: [gamma] }
+    inheritance: { member: dev03, at: eng, level: reporter }   # G-5: 직접 회수 뒤에도 상속으로 읽기 허용
+    connector: { account: svc-govern, secretRef: gitlab-<tenant>-connector, scopes: [api, read_api] }
+  board:
+    posts: 3
+
+nonHuman:
+  - { id: agt-ta-0001,   product: gitlab, kind: service-account, owner: lead01, delegation: dlg-ta-0001, expect: "① 에이전트 투영" }
+  - { id: bot-eng-alpha, product: gitlab, kind: project-access-token-bot, project: eng/alpha, createdBy: lead01, owner: lead01, expect: "② 등록 외부" }
+  - { id: int-payroll,   product: odoo,   kind: integration-user-api-key, owner: hr01, expect: "② 등록 외부" }
+  - { id: old-bot,       product: gitlab, kind: unlinked-account, owner: null, expect: "③ 미확인 — 정지 후보 검토" }
+  - { id: build,         product: gitlab, kind: bot-like-name-linked-to-person, expect: "모호 — 검토" }
+humanCredentials:
+  - { holder: dev01, product: gitlab, kind: personal-access-token, scopes: [read_api, read_repository] }
+  - { holder: dev01, product: gitlab, kind: ssh-key }
+  - { holder: "leaver-*", product: gitlab, kind: [personal-access-token, ssh-key] }   # 퇴사 회수 측정
+  - { holder: "leaver-*", product: odoo,   kind: api-key }
+
+agentRegistry:                          # V4 최소 표(D-45 전체 등록부 아님)
+  - { agent_id: agt-ta-0001, owner: lead01, delegation: { id: dlg-ta-0001, scope: "gitlab:issues.write@alpha", state: active } }

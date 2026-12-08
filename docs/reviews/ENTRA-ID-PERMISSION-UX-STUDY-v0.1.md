@@ -2,7 +2,7 @@
 
 **날짜:** 2026-12-02
 **상태:** 조사(설계 아님). 이 문서로 바뀌는 결정은 없다. OS Govern 화면 명세의 입력이다.
-**근거:** D-136(OS Govern 흐름 전체의 기준은 Microsoft Entra ID + Entra ID Governance). 소유자 질문: "권한 설정 UI/UX는 충분히 조사 · 문서화됐는가." 답은 "아니다"였다. 앞선 [Entra ID 권한 흐름 조사 v0.1](ENTRA-ID-FLOW-STUDY-v0.1.md)(이하 "흐름 조사")은 객체 · 절차 · API를 다뤘고 화면은 거의 다루지 않았다. 이 문서가 그 빈칸을 채운다.
+**근거:** D-136(OS Govern 등록 · 배정 흐름의 참고는 Microsoft Entra ID + Entra ID Governance, 기준은 [목표와 층 구조](../specs/OS-GOVERN-GOAL-AND-IGA-BASE-v0.1.md)). 소유자 질문: "권한 설정 UI/UX는 충분히 조사 · 문서화됐는가." 답은 "아니다"였다. 앞선 [Entra ID 권한 흐름 조사 v0.1](ENTRA-ID-FLOW-STUDY-v0.1.md)(이하 "흐름 조사")은 객체 · 절차 · API를 다뤘고 화면은 거의 다루지 않았다. 이 문서가 그 빈칸을 채운다.
 **작성:** Claude
 **함께 읽는 문서:** 흐름 조사(단계 번호를 그대로 쓴다), [OS Govern 역할 · 권한 모델 v0.1](../specs/OS-GOVERN-ROLE-PERMISSION-MODEL-v0.1.md)(이하 "역할 모델", 특히 §7 RP-01 ~ RP-08), [OS Govern 제공 프로파일 v0.1](../specs/OS-GOVERN-ASSEMBLY-PROFILES-v0.1.md)(이하 "제공 프로파일"), OpenSphere 공통 UI/UX 정책 v1.0.0(이하 "UI 정책")
 

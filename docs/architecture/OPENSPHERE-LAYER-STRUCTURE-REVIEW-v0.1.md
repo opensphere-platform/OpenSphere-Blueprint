@@ -306,12 +306,9 @@ Workspace 후보 엔진(Stalwart, OxiCloud, Odoo, Mattermost, GitLab CE 등)과 
 4. **판단과 대조는 Governance가 맡는다**
    - AD 변경(입사, 이동, 퇴사, 그룹 변경)과 Governance 할당 변경을 받아 대상별 원하는 상태를 계산한다.
    - 어댑터의 list 결과와 비교해 차이(drift)를 보고하거나 교정한다. 이것이 "관리자 의사가 정확히 투영됐는가"를 **검증하는 장치**다.
-5. **Syncope·midPoint는 지금 도입하지 않는다**
-   - 대상이 10여 종이고 원천이 AD 하나라면, 위 구조를 Provider 패턴으로 구현하는 편이 운영 부담이 작다.
-   - 다음 경우에는 midPoint(ConnId 커넥터, 인증 캠페인)를 재평가한다.
-     - 이기종 원천이 늘어날 때(예: 인사 시스템 + 외부 AD + 협력사)
-     - 정기 접근 재인증 캠페인을 조직 규모로 운영해야 할 때
-     - 커넥터 수가 크게 늘 때
+5. **관리 층의 바탕은 검증으로 정한다**
+   - midPoint(ConnId 커넥터, 정책 규칙, 재인증 캠페인)를 우선 검증한다. Syncope는 쓰지 않는다(D-77).
+   - 목표 · 능력 목록 · 검증 계획은 [OS Govern의 목표와 층 구조](../specs/OS-GOVERN-GOAL-AND-IGA-BASE-v0.1.md)를 따른다.
 6. **Keycloak의 역할**
    - AD를 읽기 전용으로 federation하는 **SSO 중계자**다. 별도 원천이 되지 않는다.
    - 퇴사 시 AD 비활성 → Keycloak 세션 회수 → 어댑터 disable 순으로 전파한다. 목표 시간은 기존 설계의 20분 p95를 유지할지 결정이 필요하다.

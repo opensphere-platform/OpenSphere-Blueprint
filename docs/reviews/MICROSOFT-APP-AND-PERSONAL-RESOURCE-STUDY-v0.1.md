@@ -2,7 +2,7 @@
 
 **날짜:** 2026-12-03
 **상태:** 조사(설계 아님). [테넌트 화면 명세 v0.2](../specs/TENANT-SCREENS-ADMIN-MY-LAUNCHER-v0.2.md) §9 ~ §11의 입력이다.
-**근거:** 소유자 질문(2026-12-03): "이 화면이 MS 제품을 참고한 것인가? 사원에게 배정해야 할 리소스 전부가 컨트롤되는가?" D-136(흐름 기준 = Microsoft Entra ID + ID Governance).
+**근거:** 소유자 질문(2026-12-03): "이 화면이 MS 제품을 참고한 것인가? 사원에게 배정해야 할 리소스 전부가 컨트롤되는가?" D-136(흐름 참고 = Microsoft Entra ID + ID Governance).
 **작성:** Claude
 **읽는 법:** Microsoft 공식 공개 문서(learn.microsoft.com, support.microsoft.com)만 읽었다. 실제 테넌트에 로그인하지 않았다. 화면 이름과 단추는 영어 원문 그대로 적는다. **[확인 못 함]** 은 문서를 열지 못했거나 문서에 없던 것, **[추론]** 은 내 해석이다. 앞선 [Entra 권한 흐름 조사](ENTRA-ID-FLOW-STUDY-v0.1.md) · [Entra 화면 조사](ENTRA-ID-PERMISSION-UX-STUDY-v0.1.md)가 다룬 것은 되풀이하지 않는다.
 
@@ -32,7 +32,7 @@
 | Dynamics 365 Finance and Operations | 라이선스는 M365 관리 센터에서 준다 | **System administration › Security › Assign users to roles**(규칙으로 자동 배정 · 수동 배정 · 제외). 사용자의 역할마다 **Assign organizations**로 조직을 좁힌다(인사 모듈 문서에서 확인, F&O 전용 문서는 **[확인 못 함]**). **Segregation of duties rules**(First duty · Second duty · Severity · Security risk · Security mitigation). 어기는 배정은 **Deny assignment** 또는 **Allow assignment**(**Reason for override** 필수). 디렉터리 그룹으로 준 역할은 충돌을 검사하지 않는다 | [role-based-security](https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/dev-itpro/sysadmin/role-based-security), [assign-users-security-roles](https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/sysadmin/assign-users-security-roles), [set-up-segregation-duties](https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/sysadmin/set-up-segregation-duties), [identify-resolve-conflicts](https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/sysadmin/identify-resolve-conflicts-segregation-duties) |
 | Power Platform / Dataverse | 환경을 만들고 관리한다. 테넌트 수준 관리 역할은 **데이터 접근을 주지 않는다** | 환경의 System Administrator가 비즈니스 단위 · 팀 · 보안 역할을 다룬다. 접근 수준은 **Organization · Parent: Child Business Unit · Business Unit · User · None**. 열 수준 보안은 column security profile | [wp-security-cds](https://learn.microsoft.com/en-us/power-platform/admin/wp-security-cds), [security-roles-privileges](https://learn.microsoft.com/en-us/power-platform/admin/security-roles-privileges) |
 
-눈여겨볼 것: F&O에서 Entra의 사용자를 꺼도 F&O 안의 사용자는 꺼지지 않는다(두 사용자 관리가 합쳐져 있지 않다 — [security-governance-faq](https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/sysadmin/security-governance-faq)). 우리는 판정을 한 원장에서 하므로 이 틈이 없어야 한다.
+눈여겨볼 것: F&O에서 Entra의 사용자를 꺼도 F&O 안의 사용자는 꺼지지 않는다(두 사용자 관리가 합쳐져 있지 않다 — [security-governance-faq](https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/sysadmin/security-governance-faq)). 우리는 이 틈을 관리 층이 메운다. 사람을 끄면 관리 층이 각 제품의 계정을 그 제품의 관리 기능으로 끄고 다시 읽어 확인한다([목표와 층 구조](../specs/OS-GOVERN-GOAL-AND-IGA-BASE-v0.1.md) C6 · C8).
 
 ---
 
@@ -61,8 +61,8 @@
 | 4 | F&O: 역할을 조직(법인)으로 제한 | 배정할 때 범위(공장 · 창고 · 법인 · 사이트 · 폴더)를 고른다. 직무 분리는 **같은 범위에서만** 건다 | **가져온다** |
 | 5 | F&O: 직무 분리를 어기면 사유를 적고 허용할 수 있다 | 지금 안은 막기만 한다 | **정할 것**(TS2-Q7) |
 | 6 | 앱 안 세부 권한은 앱의 자료 | 금액 한도 같은 조건은 앱이 지키고, 회사 관리 화면은 무슨 조건이 있는지 보여 준다 | **가져온다**(업무 데이터 환경 계약과 같다) |
-| 7 | Entra에서 꺼도 F&O 사용자는 남는다 | 판정을 한 원장에서 하므로 계정을 끄면 모든 앱에서 거절된다 | **일부러 다름** |
-| 8 | 한 사람에게 준 것이 제품마다 다른 화면에 있다 | 한 원장이므로 사람 화면의 "받은 것 전부"와 한 배정 양식으로 모은다 | **일부러 다름** |
+| 7 | Entra에서 꺼도 F&O 사용자는 남는다 | 사람을 끄면 관리 층이 각 제품의 계정을 끄고 다시 읽어 확인한다. 판정 층에 묻는 우리 앱은 다음 요청부터 거절된다 | **일부러 다름** |
+| 8 | 한 사람에게 준 것이 제품마다 다른 화면에 있다 | 관리 층이 제품마다 정하고 수집하므로 사람 화면의 "받은 것 전부"와 한 배정 양식으로 모은다 | **일부러 다름** |
 | 9 | 그룹에서 빼면 라이선스와 Cloud PC가 함께 빠진다 | 조직(그룹)에 꾸러미를 주면 조직을 옮길 때 함께 바뀐다 | **가져온다** |
 | 10 | 거둘 때의 유예(7일 · 30일) | 자리 VM과 에이전트를 거두면 바로 멈추고 자료는 정한 기간 남긴다 | **가져온다** — 기간은 정할 것(TS2-Q9) |
 | 11 | 에이전트의 owner와 sponsor를 가른다. sponsor가 떠나면 manager에게 넘긴다 | 책임자(D-12) 하나. 떠나면 즉시 정지하고 승계 요청(D-48) | **일부러 다름** — 정지는 유지하되 관리자를 승계 후보로 지명(AI 운영 후보 F) |

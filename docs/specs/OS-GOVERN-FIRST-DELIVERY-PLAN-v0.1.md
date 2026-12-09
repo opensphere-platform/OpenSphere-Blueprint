@@ -221,3 +221,16 @@ W4는 midPoint 쪽 결과가 원장과 어긋난 채 남지 않게 하는 일이
   - 병합(main `4b52f369`, 22:40)하고 새 판을 게시했다(22:42): `opensphere-backbone-midpoint:26.1209.2240.2`, `sha256:a66d4cbcba552ee4f5e5307fb130e0ff993d525c0625d4260f9bf5800af27dad`, 압축 합계 약 345 MiB. 게시 관문 · 보호 원장 Published · 독립 검증을 통과했다. 새 digest는 노드 캐시 "올려"가 다시 필요하다(요청함).
   - 그 뒤 E1을 다시 돌리고, E2 ~ E5는 U8 13회차 뒤에 한다.
 - **교훈:** 게시 관문은 이미지 안 파일 권한을 실제 사용자로 열어 보지 않는다. P1' 같은 격리 실행 확인이 없으면 이번 결함은 운영에서 처음 드러났을 것이다.
+
+### 6.10 고친 판 노드 캐시 · P1' E1 재확인: 통과 (2026-12-09 22:43 ~ 22:46 KST, 소유자 "올려")
+
+- **캐시:** `opensphere-backbone-midpoint@sha256:a66d4cbcba552ee4f5e5307fb130e0ff993d525c0625d4260f9bf5800af27dad`(26.1209.2240.2) 한 개다.
+  - 독립 OCI 보관본으로 그래프를 검증한 뒤 작업 노드 7대(rke2-worker-1 ~ 7)에 적재하고, 노드마다 digest를 확인했다(22:44:01).
+  - 레지스트리 자격은 대상에 남지 않았고, 정리 확인은 참이다.
+  - 앞 판 26.1209.2114.1은 소유자 결정 전이라 캐시에 그대로 둔다.
+- **E1 재확인(테넌트 하나, PostgreSQL + midPoint, PVC 2Gi · 1Gi):** 통과.
+  - `/opt/midpoint/connectors`는 `drwxr-xr-x root`이고, jar 둘은 `-r--r--r-- root`다. 라이선스 폴더도 같다.
+  - midPoint ConnectorType에 `GitlabRestConnector 2.0.2`와 `OdooConnector 1.10.0-d16270ec`가 각각 한 판씩 있다. 내장 LDAP · AD · CSV · DatabaseTable · 수동 · 비동기 연결기도 그대로다.
+  - 기본 폴더(var/connid-connectors)는 비어 있고 쓰이지 않았다.
+- **정리:** 22:46:09에 네임스페이스를 지웠고, 남은 PV는 0이다. U8 13회차 전에 클러스터 작업을 끝냈다.
+- **남은 P1':** E2(수준 변경 PUT) · E3(막기 · 토큰 폐기) · E4(Odoo 꺼진 사용자) · E5(V4 회귀). 디렉터리 · Odoo · GitLab이 필요해 U8 13회차가 끝난 뒤에 한다.

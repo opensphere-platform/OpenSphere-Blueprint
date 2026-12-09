@@ -234,3 +234,29 @@ W4는 midPoint 쪽 결과가 원장과 어긋난 채 남지 않게 하는 일이
   - 기본 폴더(var/connid-connectors)는 비어 있고 쓰이지 않았다.
 - **정리:** 22:46:09에 네임스페이스를 지웠고, 남은 PV는 0이다. U8 13회차 전에 클러스터 작업을 끝냈다.
 - **남은 P1':** E2(수준 변경 PUT) · E3(막기 · 토큰 폐기) · E4(Odoo 꺼진 사용자) · E5(V4 회귀). 디렉터리 · Odoo · GitLab이 필요해 U8 13회차가 끝난 뒤에 한다.
+
+### 6.11 P1' E2 ~ E4 — 연결기 격리 평가: 통과, E5는 P5로 (2026-12-10 00:34 ~ 01:06 KST)
+
+- **구성:** U8 13회차가 끝난 뒤에 돌렸다.
+  - 테넌트 하나에 PostgreSQL · Odoo 20 · Valkey · GitLab 19.6.2 · midPoint(26.1209.2240.2)를 띄웠다. 디렉터리와 Keycloak은 쓰지 않았다.
+  - 새 PVC는 넷이다(pg 4Gi · mp-home 1Gi · odoo 2Gi · gitlab 5Gi, 합 12 GiB).
+  - U8 run의 namespace는 건드리지 않았다.
+  - 변경은 midPoint 자원 객체(shadow) 변경으로 연결기를 거쳐 일으켰다. GitLab 쪽 사실은 GitLab의 `api_json.log`와 rails 상태로 읽었다.
+
+| # | 확인 | 결과 |
+|---|---|---|
+| E2a | 한 변경에서 developer → maintainer | **통과.** GitLab 호출은 `PUT /groups/:id/members/:user` 하나다. DELETE가 없어서 구성원이 빠지는 순간이 없다. 수준은 30 → 40이다 |
+| E2b | 제품에서 수준을 바꾼 뒤 midPoint가 maintainer로 "추가" | **통과(기준 정정).** 연결기가 먼저 POST해 409(이미 구성원)를 받은 뒤 PUT으로 수준을 맞춘다. midPoint 결과는 성공이고 수준은 40이다. 계획의 "409 없이"가 아니라 "409 뒤 PUT, 실패 없음"이다. GitLab 로그에는 409 한 줄이 남는다 |
+| E3a | midPoint에서 계정 끄기 | **통과.** `POST users/:id/block` 뒤 개인 토큰 목록을 읽어 `DELETE personal_access_tokens/:id`를 했다. 활성 토큰은 0이다 |
+| E3b | 다시 켜기 | **통과.** `POST users/:id/unblock` 뒤 사용자는 active다. 옛 토큰은 401이고, 같은 때 만든 다른 사람의 대조 토큰은 200이다 |
+| E3c | GitLab에서 이미 막힌 사용자를 midPoint가 다시 끄기 | **통과.** 성공으로 끝나고 상태는 blocked다 |
+| E4 | Odoo의 꺼진 사용자 | **통과.** V2 프로파일의 delineation(클래스만)으로는 `p1-active`만 보인다. delineation 필터 `attributes/active = true or attributes/active = false`를 넣으면 `p1-inactive`도 보인다(편차 10 해소) |
+
+- **프로파일(W7)에 넣을 것:**
+  1. GitLab 자원에 그룹을 entitlement 객체 형식으로 선언한다. 분류되지 않은 그룹 shadow를 바꾸면 midPoint 4.10.6이 스키마 조회에서 `StackOverflowError`를 낸다.
+  2. Odoo 연결 계정에 "회계 0건 읽기" 그룹이 필요하다(V2와 같다). 이 그룹이 없으면 res.users 검색이 403이다.
+  3. Odoo 계정 delineation에 위 필터를 넣는다.
+  4. Axiom 질의에서 객체 클래스 값은 따옴표로 쓴다(`objectClass = "ri:GroupObjectClass"`).
+- **E5(V4 정본 사례 회귀)는 P5로 옮긴다.** V4 사례는 원장(OS Govern) · 판정 층(OpenFGA) · 게시판 · 디렉터리까지 함께 세워야 한다. W7의 수락 기준(새 설치 두 벌에서 V2 · V3 핵심 사례 통과)이 같은 사례를 서명된 프로파일로 다시 돈다. 연결기 고유의 확인(E1 ~ E4)은 여기서 끝났다.
+- **정리:** 01:06에 네임스페이스를 지웠다. 남은 namespace와 PV는 0이다. 토큰은 GitLab Pod 안에만 있었고, 증거(`evidence/e4.json` · `e23.json`)에 비밀 값은 없다.
+- **P1' 판정:** GitLab 연결기 2.0.2 + OpenSphere 패치와 Odoo 연결기 1.10.0을 첫 납품 연결기로 확정하는 근거가 갖춰졌다.

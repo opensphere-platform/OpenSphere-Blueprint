@@ -165,3 +165,23 @@ W4는 midPoint 쪽 결과가 원장과 어긋난 채 남지 않게 하는 일이
   - 보호 원장 Published, 독립 레지스트리 · OCI 그래프 검증까지 마쳤다.
 - 노드 캐시 적재는 소유자 "올려" 대기다. 그 뒤 P1' 격리 평가(6.5)를 한다.
 - W3(PR 494)도 21:59에 병합했다(main `f851830e`).
+
+### 6.8 midPoint 이미지 노드 캐시 적재 (2026-12-09 22:13 ~ 22:14 KST, 소유자 "올려")
+
+- 대상은 승인된 이미지 한 개다: `opensphere-backbone-midpoint@sha256:24362d5a019ee760614c150f9a9b81a7782479a94c3fa9c59c959fc2168e9bbd`(26.1209.2114.1).
+- 독립 OCI 보관본에서 그래프를 검증한 뒤 작업 노드에 적재했다. 레지스트리 자격은 대상에 남지 않았고, 정리 확인은 참이다.
+
+| 노드 | 결과 |
+|---|---|
+| rke2-worker-1 | 적재 · digest 확인 |
+| rke2-worker-2 | 적재 · digest 확인 |
+| rke2-worker-3 | 적재 · digest 확인 |
+| rke2-worker-4 | 적재 · digest 확인 |
+| rke2-worker-5 | 적재 · digest 확인 |
+| rke2-worker-6 | 적재 · digest 확인 |
+| rke2-worker-7 | 적재 · digest 확인 |
+
+- U8 12 · 13회차(23:20 KST~) 전에 끝났다.
+- P1' 격리 평가는 U8 13회차가 끝난 뒤에 한다.
+  - V2 격리 환경은 이미 정리돼 있다. 디렉터리 · DB · Odoo · GitLab을 다시 세워야 한다.
+  - GitLab이 있어 부하가 큰 편이므로 U8과 겹치지 않게 한다.
